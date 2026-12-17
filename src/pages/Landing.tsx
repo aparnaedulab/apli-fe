@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import ApliLogo from '../components/ApliLogo';
+import { landingApi, type LandingData } from '../api/landing';
 import { prefersReducedMotion } from '../lib/useReveal';
 import './landing/portal.css';
 
@@ -31,10 +32,10 @@ import './landing/portal.css';
  * the employers, what students say, then one band each for companies and
  * universities, questions, and a last call.
  *
- * Nothing is invented. The companies are the demo companies, the numbers in
- * the pictures are samples, and the reviews are marked as sample reviews to
- * be replaced by real ones before launch. Every one of those says so on the
- * page.
+ * Nothing is invented. The companies, simulations, reviews and numbers all
+ * come from the database (GET /api/public/landing): companies with a live
+ * simulation, reviews students chose to show here, and platform totals. A
+ * section with nothing to show yet is left out, or says what is coming.
  *
  * Motion
  * ------
@@ -47,6 +48,8 @@ export default function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const [motion] = useState(() => typeof window !== 'undefined' && !prefersReducedMotion());
 
+  const data = useLandingData();
+
   useScrollState(root);
   useReveals(root, motion);
 
@@ -57,18 +60,18 @@ export default function Landing() {
         Skip to content
       </a>
       <span className="lp-scrollbar" aria-hidden="true" />
-      <Header />
+      <Header employers={data.companies.length > 0} />
       <main id="main">
-        <Hero motion={motion} />
-        <CompanyWall motion={motion} />
+        <Hero motion={motion} data={data} />
+        <CompanyWall motion={motion} companies={data.companies} />
         <WorkFirst />
-        <Catalogue />
+        <Catalogue data={data} />
         <Flow motion={motion} />
-        <Confidence />
-        <FeaturedEmployers />
-        <Reviews motion={motion} />
-        <ForCompanies />
-        <ForUniversities />
+        <Confidence company={data.hero?.company ?? null} />
+        <FeaturedEmployers companies={data.companies} />
+        <Reviews motion={motion} reviews={data.reviews} />
+        <ForCompanies data={data} />
+        <ForUniversities data={data} />
         <Faq />
         <FinalCall />
       </main>
@@ -76,6 +79,51 @@ export default function Landing() {
     </div>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* The data                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const EMPTY: LandingData = {
+  companies: [],
+  simulations: [],
+  hero: null,
+  reviews: [],
+  hours: null,
+  totals: { started: 0, finished: 0, shared: 0, students: 0, studentsFinished: 0, studentsGoing: 0, studentsNotStarted: 0, topField: null },
+};
+
+/** What is live on Apli.ai. Until it arrives, or if it cannot be had, the page shows nothing invented. */
+function useLandingData(): LandingData & { loaded: boolean } {
+  const [data, setData] = useState<LandingData | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let live = true;
+    landingApi
+      .get()
+      .then((d) => live && setData(d))
+      .catch(() => undefined)
+      .finally(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return { ...(data ?? EMPTY), loaded };
+}
+
+type Data = ReturnType<typeof useLandingData>;
+type Tone = LandingData['companies'][number]['tone'];
+
+/** A company's tile: its logo when it has one, otherwise its initials. */
+function Tile({ name, tile, tone, logoUrl, big }: { name: string; tile: string; tone: Tone; logoUrl?: string | null; big?: boolean }) {
+  return (
+    <span className={`lp-co-tile is-${tone} ${big ? 'is-big' : ''} ${logoUrl ? 'has-logo' : ''}`}>
+      {logoUrl ? <img src={logoUrl} alt="" title={name} /> : tile}
+    </span>
+  );
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /* -------------------------------------------------------------------------- */
 /* Motion helpers                                                              */
@@ -269,7 +317,7 @@ function Intro({ motion }: { motion: boolean }) {
 /* Header                                                                      */
 /* -------------------------------------------------------------------------- */
 
-function Header() {
+function Header({ employers }: { employers: boolean }) {
   return (
     <header className="lp-header">
       <div className="lp-wrap lp-header-in">
@@ -279,7 +327,7 @@ function Header() {
         <nav className="lp-nav" aria-label="Sections">
           <a href="#simulations">Simulations</a>
           <a href="#how">How it works</a>
-          <a href="#employers">Employers</a>
+          {employers && <a href="#employers">Employers</a>}
           <a href="#companies">For companies</a>
           <a href="#universities">For universities</a>
         </nav>
@@ -300,7 +348,7 @@ function Header() {
 /* Hero                                                                        */
 /* -------------------------------------------------------------------------- */
 
-function Hero({ motion }: { motion: boolean }) {
+function Hero({ motion, data }: { motion: boolean; data: Data }) {
   return (
     <section className="lp-hero">
       <div className="lp-blobs" aria-hidden="true">
@@ -336,12 +384,16 @@ function Hero({ motion }: { motion: boolean }) {
           </div>
           <ul className="lp-ticks lp-rise" style={{ '--d': 5 } as CSSProperties}>
             <li>Free for students</li>
-            <li>3 to 6 hours each</li>
+            {data.hours && (
+              <li>
+                {data.hours.min === data.hours.max ? plural(data.hours.min, 'hour') : `${data.hours.min} to ${data.hours.max} hours`} each
+              </li>
+            )}
             <li>Verifiable certificate</li>
           </ul>
         </div>
 
-        <WorkStack motion={motion} />
+        <WorkStack motion={motion} hero={data.hero} />
       </div>
     </section>
   );
@@ -366,7 +418,7 @@ const HOLD_BEATS = 3;
  * that the student shared their profile with one company. It tilts towards
  * the pointer, and without motion it simply shows the finished desk.
  */
-function WorkStack({ motion }: { motion: boolean }) {
+function WorkStack({ motion, hero }: { motion: boolean; hero: LandingData['hero'] }) {
   const [beat, setBeat] = useState(motion ? 0 : BEATS - 1);
 
   useEffect(() => {
@@ -379,7 +431,10 @@ function WorkStack({ motion }: { motion: boolean }) {
     return () => window.clearInterval(t);
   }, [motion]);
 
-  const tasks = ['Set up your environment', 'Fix the stock price feed', 'Show traders the ratio'];
+  // The simulation most students have started; before there is one, the steps every simulation has.
+  const tasks = hero?.tasks.length ? hero.tasks : ['Read the brief', 'Do the work', 'Explain your choices'];
+  const title = hero?.title ?? 'Your first simulation';
+  const company = hero?.company ?? 'A real company';
   const done = Math.min(beat, 3);
   const pct = Math.round((done / tasks.length) * 100);
 
@@ -395,12 +450,15 @@ function WorkStack({ motion }: { motion: boolean }) {
     >
       <div className="lp-stack-tilt">
         <div className="lp-card lp-card-role">
-          <span className="lp-co-tile is-blue">JP</span>
+          <span className={`lp-co-tile is-${hero?.tone ?? 'blue'}`}>{hero?.tile ?? '★'}</span>
           <div>
-            <b>Software Engineering</b>
-            <i>JPMorgan Chase &amp; Co. · 5 hrs · 3 tasks</i>
+            <b>{title}</b>
+            <i>
+              {company}
+              {hero && ` · ${hero.hours} hrs · ${plural(hero.taskCount, 'task')}`}
+            </i>
           </div>
-          <span className="lp-pill">Software</span>
+          {hero && <span className="lp-pill">{hero.field}</span>}
         </div>
 
         <div className="lp-card lp-card-tasks">
@@ -424,15 +482,15 @@ function WorkStack({ motion }: { motion: boolean }) {
 
         <div className={`lp-card lp-card-cert ${beat >= 4 ? 'is-stamped' : ''}`}>
           <span className="lp-cert-label">Certificate</span>
-          <b>Software Engineering</b>
-          <i>JPMorgan Chase &amp; Co. · verified by code</i>
-          <span className="lp-cert-code">Q9VT URDE 69</span>
+          <b>{title}</b>
+          <i>{company} · verified by code</i>
+          <span className="lp-cert-code">CODE ON EVERY CERTIFICATE</span>
           <span className="lp-cert-seal">✓</span>
         </div>
 
         <div className={`lp-note ${beat >= 5 ? 'is-on' : ''}`}>
           <span className="lp-note-dot" />
-          Profile shared with JPMorgan Chase &amp; Co.
+          Profile shared with {hero?.company ?? 'the company'}
         </div>
       </div>
     </div>
@@ -443,42 +501,16 @@ function WorkStack({ motion }: { motion: boolean }) {
 /* The companies                                                               */
 /* -------------------------------------------------------------------------- */
 
-interface Employer {
-  name: string;
-  tile: string;
-  tone: 'blue' | 'green' | 'orange' | 'violet';
-  sector: string;
-  simulations: number;
-  fields: string[];
-  line: string;
-}
-
-/** The companies with simulations on Apli.ai, as seeded for the demo. */
-const EMPLOYERS: Employer[] = [
-  { name: 'JPMorgan Chase & Co.', tile: 'JP', tone: 'blue', sector: 'Banking', simulations: 1, fields: ['Software'], line: 'Fix a broken stock price feed and build the chart traders watch.' },
-  { name: 'Goldman Sachs', tile: 'GS', tone: 'violet', sector: 'Investment banking', simulations: 1, fields: ['Finance'], line: 'Work as a Controllers analyst and value a fund from its books.' },
-  { name: 'BCG', tile: 'BC', tone: 'green', sector: 'Strategy consulting', simulations: 1, fields: ['Consulting'], line: 'Find out why a client is losing customers and tell the partner what to do.' },
-  { name: 'Accenture', tile: 'AC', tone: 'violet', sector: 'IT services and consulting', simulations: 1, fields: ['Data'], line: 'Find the five most popular content categories for a social media client.' },
-  { name: 'Tata Group', tile: 'TA', tone: 'blue', sector: 'Conglomerate', simulations: 1, fields: ['Data'], line: 'Build the dashboard a CEO uses to decide where to expand.' },
-  { name: 'Mastercard', tile: 'MC', tone: 'orange', sector: 'Payments', simulations: 1, fields: ['Cybersecurity'], line: 'Design a phishing test and decide which teams need training.' },
-  { name: 'Deloitte', tile: 'DE', tone: 'green', sector: 'Professional services', simulations: 1, fields: ['Technology'], line: 'Find why factory machines keep stopping, and build the dashboard that catches it.' },
-  { name: 'PwC', tile: 'PW', tone: 'orange', sector: 'Professional services', simulations: 1, fields: ['Cybersecurity'], line: 'Find the missing controls in a client company supplier payments.' },
-  { name: 'Bank of America', tile: 'BA', tone: 'blue', sector: 'Banking', simulations: 1, fields: ['Finance'], line: 'Read a client annual report and screen an acquisition target.' },
-  { name: 'Johnson & Johnson', tile: 'JJ', tone: 'green', sector: 'MedTech', simulations: 1, fields: ['Engineering'], line: 'Diagnose why a surgical robot arm overshoots, and fix its controller.' },
-  { name: 'Electronic Arts', tile: 'EA', tone: 'violet', sector: 'Video games', simulations: 1, fields: ['Software'], line: 'Pitch a game feature, design its classes and fix a slow inventory.' },
-  { name: 'White & Case', tile: 'WC', tone: 'orange', sector: 'Law', simulations: 1, fields: ['Law'], line: 'Map a cross-border infrastructure deal and brief the client board.' },
-  { name: 'CBRE', tile: 'CB', tone: 'green', sector: 'Real estate', simulations: 1, fields: ['Operations'], line: 'Plan a showroom build and rescue the schedule.' },
-];
-
 /** A wall of company tiles that rolls past; the second copy is only for the seam. */
-function CompanyWall({ motion }: { motion: boolean }) {
+function CompanyWall({ motion, companies }: { motion: boolean; companies: LandingData['companies'] }) {
+  if (companies.length === 0) return null;
   const tiles = (copy: boolean) =>
-    EMPLOYERS.map((e) => (
+    companies.map((e) => (
       <li key={`${e.name}${copy ? '-again' : ''}`} aria-hidden={copy || undefined}>
-        <span className={`lp-co-tile is-${e.tone}`}>{e.tile}</span>
+        <Tile {...e} />
         <span className="lp-wall-name">
           <b>{e.name}</b>
-          <i>{e.sector}</i>
+          {e.sector && <i>{e.sector}</i>}
         </span>
       </li>
     ));
@@ -487,12 +519,12 @@ function CompanyWall({ motion }: { motion: boolean }) {
     <section className="lp-wall" aria-label="Companies with simulations">
       <div className="lp-wrap lp-wall-head">
         <p>Simulations built with companies like these</p>
-        <span>Sample companies</span>
+        <span>{plural(companies.length, 'company', 'companies')} on Apli.ai</span>
       </div>
-      <div className="lp-marquee">
+      <div className={`lp-marquee ${companies.length >= 6 ? '' : 'is-still'}`}>
         <ul className="lp-marquee-track">
           {tiles(false)}
-          {motion && tiles(true)}
+          {motion && companies.length >= 6 && tiles(true)}
         </ul>
       </div>
     </section>
@@ -552,52 +584,24 @@ function WorkFirst() {
 
 type Level = 'Beginner' | 'Intermediate';
 
-interface Simulation {
-  field: string;
-  company: string;
-  tile: string;
-  tone: 'blue' | 'green' | 'orange' | 'violet';
-  title: string;
-  hours: number;
-  tasks: number;
-  level: Level;
-  skills: string[];
-}
-
-/** Their simulations, as seeded for the demo. */
-const SIMULATIONS: Simulation[] = [
-  { field: 'Software', company: 'JPMorgan Chase & Co.', tile: 'JP', tone: 'blue', title: 'Software Engineering', hours: 5, tasks: 3, level: 'Intermediate', skills: ['Python', 'Git', 'Data feeds'] },
-  { field: 'Software', company: 'Electronic Arts', tile: 'EA', tone: 'violet', title: 'Software Engineering', hours: 4, tasks: 3, level: 'Intermediate', skills: ['Feature design', 'C++', 'Data structures'] },
-  { field: 'Data', company: 'Accenture', tile: 'AC', tone: 'violet', title: 'Data Analytics and Visualization', hours: 4, tasks: 4, level: 'Beginner', skills: ['Data cleaning', 'Data modelling', 'Storytelling'] },
-  { field: 'Data', company: 'Tata Group', tile: 'TA', tone: 'blue', title: 'Data Visualisation', hours: 3, tasks: 3, level: 'Beginner', skills: ['Dashboards', 'Power BI', 'Business insight'] },
-  { field: 'Finance', company: 'Goldman Sachs', tile: 'GS', tone: 'violet', title: 'Controllers', hours: 2, tasks: 2, level: 'Beginner', skills: ['Fund accounting', 'Excel', 'Reporting'] },
-  { field: 'Finance', company: 'Bank of America', tile: 'BA', tone: 'blue', title: 'Investment Banking', hours: 4, tasks: 3, level: 'Intermediate', skills: ['Financial analysis', 'M&A', 'Valuation'] },
-  { field: 'Consulting', company: 'BCG', tile: 'BC', tone: 'green', title: 'Strategy Consulting', hours: 4, tasks: 3, level: 'Intermediate', skills: ['Problem structuring', 'Data analysis', 'Presentations'] },
-  { field: 'Cybersecurity', company: 'Mastercard', tile: 'MC', tone: 'orange', title: 'Cybersecurity', hours: 2, tasks: 2, level: 'Beginner', skills: ['Phishing awareness', 'Security training'] },
-  { field: 'Cybersecurity', company: 'PwC', tile: 'PW', tone: 'orange', title: 'Cyber Security Consulting', hours: 4, tasks: 3, level: 'Intermediate', skills: ['Risk assessment', 'Controls', 'Business writing'] },
-  { field: 'Technology', company: 'Deloitte', tile: 'DE', tone: 'green', title: 'Technology Consulting', hours: 3, tasks: 3, level: 'Beginner', skills: ['Data analysis', 'Dashboards', 'Client advice'] },
-  { field: 'Engineering', company: 'Johnson & Johnson', tile: 'JJ', tone: 'green', title: 'Robotics and Controls', hours: 3, tasks: 3, level: 'Intermediate', skills: ['Control systems', 'Debugging', 'Testing'] },
-  { field: 'Law', company: 'White & Case', tile: 'WC', tone: 'orange', title: 'Commercial Law', hours: 4, tasks: 2, level: 'Intermediate', skills: ['Legal research', 'Deal structuring', 'Client briefing'] },
-  { field: 'Operations', company: 'CBRE', tile: 'CB', tone: 'green', title: 'Project Management', hours: 1, tasks: 2, level: 'Beginner', skills: ['Project planning', 'Risk analysis', 'Excel'] },
-];
-
-const FIELDS = ['All fields', ...Array.from(new Set(SIMULATIONS.map((x) => x.field)))];
 const LENGTHS = [
   { key: 'any', label: 'Any length' },
   { key: 'short', label: 'Under 4 hours' },
   { key: 'long', label: '4 hours or more' },
 ] as const;
 
-function Catalogue() {
+function Catalogue({ data }: { data: Data }) {
   const [field, setField] = useState('All fields');
   const [length, setLength] = useState<(typeof LENGTHS)[number]['key']>('any');
+  const all = data.simulations;
+  const FIELDS = useMemo(() => ['All fields', ...Array.from(new Set(all.map((x) => x.field)))], [all]);
 
   const shown = useMemo(
     () =>
-      SIMULATIONS.filter((x) => field === 'All fields' || x.field === field).filter((x) =>
+      all.filter((x) => field === 'All fields' || x.field === field).filter((x) =>
         length === 'any' ? true : length === 'short' ? x.hours < 4 : x.hours >= 4,
       ),
-    [field, length],
+    [all, field, length],
   );
 
   return (
@@ -612,6 +616,16 @@ function Catalogue() {
           </p>
         </div>
 
+        {data.loaded && all.length === 0 ? (
+          <div className="lp-coming" data-reveal>
+            <b>The first simulations are being written with our partner companies.</b>
+            <span>Create a free account now and you can start the day they open.</span>
+            <Link to="/register/student" className="lp-btn lp-btn-primary">
+              Create a free account
+            </Link>
+          </div>
+        ) : (
+        <>
         <div className="lp-filters" data-reveal>
           <div className="lp-chips" role="group" aria-label="Field">
             {FIELDS.map((f) => (
@@ -639,25 +653,25 @@ function Catalogue() {
         </div>
 
         <p className="lp-count" aria-live="polite">
-          Showing {shown.length} sample simulation{shown.length === 1 ? '' : 's'}
+          {data.loaded ? `Showing ${plural(shown.length, 'simulation')}` : 'Loading simulations…'}
         </p>
 
         {shown.length === 0 ? (
-          <p className="lp-empty">Nothing matches both filters. Try another length.</p>
+          data.loaded && <p className="lp-empty">Nothing matches both filters. Try another length.</p>
         ) : (
           // Keyed on the filters, so a new selection deals the cards in again.
           <ul className="lp-grid" key={`${field}-${length}`}>
             {shown.map((x, i) => (
-              <li key={x.title} data-reveal style={{ '--d': i } as CSSProperties}>
+              <li key={x.slug} data-reveal style={{ '--d': i } as CSSProperties}>
                 <Link to="/register/student" className="lp-intern" onPointerMove={trackPointer}>
                   <span className="lp-intern-top">
-                    <span className={`lp-co-tile is-${x.tone}`}>{x.tile}</span>
+                    <Tile name={x.company} tile={x.tile} tone={x.tone} logoUrl={x.logoUrl} />
                     <span className="lp-intern-co">{x.company}</span>
                     <span className="lp-level">{x.level}</span>
                   </span>
                   <b className="lp-intern-title">{x.title}</b>
                   <span className="lp-intern-meta">
-                    {x.field} · {x.hours} hrs · {x.tasks} tasks
+                    {x.field} · {x.hours} hrs · {plural(x.tasks, 'task')}
                   </span>
                   <span className="lp-skills">
                     {x.skills.map((k) => (
@@ -671,6 +685,8 @@ function Catalogue() {
               </li>
             ))}
           </ul>
+        )}
+        </>
         )}
       </div>
     </section>
@@ -833,7 +849,7 @@ const CONFIDENCE = [
   },
 ] as const;
 
-function Confidence() {
+function Confidence({ company }: { company: string | null }) {
   const { ref, seen } = useInView<HTMLDivElement>();
 
   return (
@@ -876,7 +892,7 @@ function Confidence() {
             <div className="lp-meter-bar">
               <span className="is-after" />
             </div>
-            <span className="lp-meter-say is-strong">“I did this for JPMorgan. Let me show you.”</span>
+            <span className="lp-meter-say is-strong">“I did this for {company ?? 'a real company'}. Let me show you.”</span>
           </div>
           <p className="lp-meter-note">An illustration of the idea, not a measurement.</p>
         </div>
@@ -889,7 +905,8 @@ function Confidence() {
 /* Featured employers                                                          */
 /* -------------------------------------------------------------------------- */
 
-function FeaturedEmployers() {
+function FeaturedEmployers({ companies }: { companies: LandingData['companies'] }) {
+  if (companies.length === 0) return null;
   return (
     <section className="lp-section lp-soft" id="employers">
       <div className="lp-wrap">
@@ -899,14 +916,14 @@ function FeaturedEmployers() {
           <p>Each company writes its simulations around a real problem from its own week.</p>
         </div>
         <ul className="lp-employers">
-          {EMPLOYERS.map((e, i) => (
+          {companies.map((e, i) => (
             <li key={e.name} data-reveal style={{ '--d': i } as CSSProperties}>
               <a href="#simulations" className={`lp-employer is-${e.tone}`} onPointerMove={trackPointer}>
                 <span className="lp-employer-top">
-                  <span className={`lp-co-tile is-${e.tone} is-big`}>{e.tile}</span>
+                  <Tile {...e} big />
                   <span>
                     <b>{e.name}</b>
-                    <i>{e.sector}</i>
+                    {e.sector && <i>{e.sector}</i>}
                   </span>
                 </span>
                 <span className="lp-employer-line">{e.line}</span>
@@ -924,7 +941,6 @@ function FeaturedEmployers() {
             </li>
           ))}
         </ul>
-        <p className="lp-small is-center">Sample companies from the demo.</p>
       </div>
     </section>
   );
@@ -935,37 +951,29 @@ function FeaturedEmployers() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * What students say. There are no real students yet, so these are written
- * as samples and labelled as such on the page - to be replaced by real,
- * attributed reviews before launch. They describe the experience only and
- * claim no outcome (no "got hired"), so even as samples they promise nothing
- * the product has not shown.
+ * What students said, in their own words. Only reviews the student chose to
+ * show here, with four or five stars and a line written, signed with their
+ * course and year - never their name.
  */
-const REVIEWS = [
-  { quote: 'The brief read like a real ticket. I finally understood what a backend developer does all day.', who: 'B.E. Computer, 3rd year', on: 'Software Engineering' },
-  { quote: 'The call was ten minutes. I was nervous for the first two, then I was just explaining my own work.', who: 'BCA, final year', on: 'Quality Assurance' },
-  { quote: 'Putting a code on my CV that anyone can check felt better than attaching another screenshot.', who: 'B.Sc Data Science, 2nd year', on: 'Data Analytics' },
-  { quote: 'I did it across three evenings after classes. Nobody chased me and nothing expired.', who: 'B.Com, final year', on: 'Fintech Product Analyst' },
-  { quote: 'I chose which companies could see me. That mattered more than I expected.', who: 'B.Des, 3rd year', on: 'Product Design' },
-  { quote: 'It was the first time anyone asked me why I did something, not just whether it was right.', who: 'B.E. Mechanical, final year', on: 'EV Battery Engineering' },
-];
-
-function Reviews({ motion }: { motion: boolean }) {
-  const card = (r: (typeof REVIEWS)[number], copy: boolean, key: string) => (
+function Reviews({ motion, reviews }: { motion: boolean; reviews: LandingData['reviews'] }) {
+  if (reviews.length === 0) return null;
+  const card = (r: LandingData['reviews'][number], copy: boolean, key: string) => (
     <li key={key} className="lp-review" aria-hidden={copy || undefined}>
-      <span className="lp-stars" role="img" aria-label="5 out of 5">
-        ★★★★★
+      <span className="lp-stars" role="img" aria-label={`${r.stars} out of 5`}>
+        {'★'.repeat(r.stars)}
       </span>
       <p>“{r.quote}”</p>
       <span className="lp-review-who">
-        <b>Sample student · {r.who}</b>
+        <b>{r.who}</b>
         <i>{r.on}</i>
       </span>
     </li>
   );
 
-  const rowA = REVIEWS.slice(0, 3);
-  const rowB = REVIEWS.slice(3);
+  // Two rows rolling opposite ways once there are enough; one still row before that.
+  const half = Math.ceil(reviews.length / 2);
+  const rows = reviews.length >= 6 ? [reviews.slice(0, half), reviews.slice(half)] : [reviews];
+  const roll = motion && reviews.length >= 6;
 
   return (
     <section className="lp-section lp-reviews">
@@ -973,15 +981,15 @@ function Reviews({ motion }: { motion: boolean }) {
         <div className="lp-section-head is-center" data-reveal>
           <p className="lp-eyebrow">Reviews</p>
           <h2>What it feels like to do one.</h2>
-          <p className="lp-sample-flag">Sample reviews for the demo. Real student reviews will replace these.</p>
+          <p>From students who finished a simulation and chose to share what they wrote.</p>
         </div>
       </div>
       <div className="lp-review-rows">
-        {[rowA, rowB].map((row, r) => (
-          <div key={r} className={`lp-marquee lp-review-row ${r === 1 ? 'is-reverse' : ''}`}>
+        {rows.map((row, r) => (
+          <div key={r} className={`lp-marquee lp-review-row ${r === 1 ? 'is-reverse' : ''} ${roll ? '' : 'is-still'}`}>
             <ul className="lp-marquee-track">
-              {row.map((x) => card(x, false, `${r}-${x.on}`))}
-              {motion && row.map((x) => card(x, true, `${r}-${x.on}-again`))}
+              {row.map((x, i) => card(x, false, `${r}-${i}`))}
+              {roll && row.map((x, i) => card(x, true, `${r}-${i}-again`))}
             </ul>
           </div>
         ))}
@@ -1001,7 +1009,8 @@ const COMPANY_POINTS = [
   { title: 'Invite them to apply', body: 'Send an invitation to the students whose work stood out, straight from your dashboard.' },
 ];
 
-function ForCompanies() {
+function ForCompanies({ data }: { data: Data }) {
+  const t = data.totals;
   const { ref, seen } = useInView<HTMLDivElement>();
 
   return (
@@ -1030,45 +1039,43 @@ function ForCompanies() {
 
         <div className={`lp-dash ${seen ? 'is-in' : ''}`} ref={ref} aria-hidden="true">
           <div className="lp-dash-head">
-            <b>Software Engineering</b>
-            <i>Your simulation · sample</i>
+            <b>Simulations on Apli.ai</b>
+            <i>Every company, so far</i>
           </div>
           <div className="lp-dash-stats">
             <span>
               <b>
-                <CountUp to={128} run={seen} />
+                <CountUp to={t.started} run={seen} />
               </b>
               <i>started</i>
             </span>
             <span>
               <b>
-                <CountUp to={64} run={seen} />
+                <CountUp to={t.finished} run={seen} />
               </b>
               <i>finished</i>
             </span>
             <span>
               <b>
-                <CountUp to={41} run={seen} />
+                <CountUp to={t.shared} run={seen} />
               </b>
-              <i>shared with you</i>
+              <i>shared with a company</i>
             </span>
           </div>
-          <ul className="lp-dash-list">
-            {[
-              ['AK', 'B.E. Computer · 2026'],
-              ['RP', 'B.Sc Data Science · 2027'],
-              ['SM', 'BCA · 2026'],
-            ].map(([initials, course], i) => (
-              <li key={initials} style={{ '--d': i } as CSSProperties}>
-                <span className="lp-avatar">{initials}</span>
-                <span>
-                  <b>Sample Student</b>
-                  <i>{course}</i>
-                </span>
-                <span className="lp-invite">Invite</span>
-              </li>
-            ))}
-          </ul>
+          {data.simulations.length > 0 && (
+            <ul className="lp-dash-list">
+              {data.simulations.slice(0, 3).map((x, i) => (
+                <li key={x.slug} style={{ '--d': i } as CSSProperties}>
+                  <Tile name={x.company} tile={x.tile} tone={x.tone} logoUrl={x.logoUrl} />
+                  <span>
+                    <b>{x.title}</b>
+                    <i>{x.company}</i>
+                  </span>
+                  <span className="lp-invite">{x.hours} hrs</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </section>
@@ -1085,7 +1092,10 @@ const UNI_POINTS = [
   { title: 'Count it towards credits', body: 'Use completed simulations as evidence for NEP internship credits and your own records.' },
 ];
 
-function ForUniversities() {
+function ForUniversities({ data }: { data: Data }) {
+  const t = data.totals;
+  const all = t.studentsFinished + t.studentsGoing + t.studentsNotStarted;
+  const pct = (n: number) => `${all ? Math.round((n / all) * 100) : 0}%`;
   const { ref, seen } = useInView<HTMLDivElement>();
 
   return (
@@ -1115,22 +1125,22 @@ function ForUniversities() {
 
         <div className={`lp-class ${seen ? 'is-in' : ''}`} ref={ref} aria-hidden="true">
           <div className="lp-dash-head">
-            <b>TE Computer · Division A</b>
-            <i>Recommended: Data Analytics · sample</i>
+            <b>{plural(t.students, 'student')} on Apli.ai</b>
+            <i>{t.topField ? `Most finished: ${t.topField}` : 'Simulations finished so far'}</i>
           </div>
           <div className="lp-class-bar">
-            <span className="is-done" style={{ '--w': '48%' } as CSSProperties} />
-            <span className="is-going" style={{ '--w': '30%' } as CSSProperties} />
+            <span className="is-done" style={{ '--w': pct(t.studentsFinished) } as CSSProperties} />
+            <span className="is-going" style={{ '--w': pct(t.studentsGoing) } as CSSProperties} />
           </div>
           <div className="lp-class-key">
             <span>
-              <i className="is-done" /> Finished <CountUp to={29} run={seen} />
+              <i className="is-done" /> Finished <CountUp to={t.studentsFinished} run={seen} />
             </span>
             <span>
-              <i className="is-going" /> In progress <CountUp to={18} run={seen} />
+              <i className="is-going" /> In progress <CountUp to={t.studentsGoing} run={seen} />
             </span>
             <span>
-              <i /> Not started <CountUp to={13} run={seen} />
+              <i /> Not started <CountUp to={t.studentsNotStarted} run={seen} />
             </span>
           </div>
         </div>
@@ -1248,9 +1258,6 @@ function Footer() {
           <a href="mailto:hello@apli.example">hello@apli.example</a>
         </nav>
       </div>
-      <p className="lp-wrap lp-footer-note">
-        Sample companies, names, reviews and numbers only. Nothing here is a real customer.
-      </p>
     </footer>
   );
 }

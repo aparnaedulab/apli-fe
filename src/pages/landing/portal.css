@@ -2880,3 +2880,57 @@
     padding: 20px;
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Live data: logos, short lists that stay still, and "coming soon"          */
+/* ------------------------------------------------------------------------ */
+
+.lp-co-tile.has-logo {
+  overflow: hidden;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lp-rule, #e3e6ee);
+}
+.lp-co-tile.has-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+/* Too few to roll: shown in place, centred, with no repeat copy. */
+.lp.is-motion .lp-marquee.is-still {
+  mask-image: none;
+}
+.lp.is-motion .lp-marquee.is-still .lp-marquee-track {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 32px;
+  width: auto;
+  padding-inline: 24px;
+  animation: none;
+}
+.lp.is-motion .lp-marquee.is-still .lp-marquee-track li:not(.lp-review) {
+  padding-right: 0;
+}
+
+.lp-coming {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  max-width: 560px;
+  margin: 8px auto 0;
+  padding: 32px 24px;
+  border: 1px dashed var(--lp-rule, #d5dbea);
+  border-radius: 16px;
+  text-align: center;
+}
+.lp-coming b {
+  font-family: var(--lp-display);
+  font-size: 18px;
+}
+.lp-coming span {
+  color: var(--lp-ink-2, #4a5675);
+}
+.lp-coming .lp-btn {
+  margin-top: 8px;
+}

@@ -620,6 +620,7 @@ function Reviews({
   const [list, setList] = useState<SimulationReview[] | null>(null);
   const [stars, setStars] = useState(summary.mine?.stars ?? 0);
   const [comment, setComment] = useState(summary.mine?.comment ?? '');
+  const [onHomePage, setOnHomePage] = useState(summary.mine?.onHomePage ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -639,7 +640,7 @@ function Reviews({
     setBusy(true);
     setError(null);
     try {
-      onSaved(await studentAppApi.saveReview(slug, { stars, comment: comment.trim() || undefined }));
+      onSaved(await studentAppApi.saveReview(slug, { stars, comment: comment.trim() || undefined, onHomePage: onHomePage && !!comment.trim() }));
       setSaved(true);
       load();
     } catch (err) {
@@ -685,6 +686,13 @@ function Reviews({
             onChange={(e) => setComment(e.target.value)}
             placeholder="A line or two for the next student: how clear it was, how long it really took, what you learnt."
           />
+          <label className="sd-home-ok">
+            <input type="checkbox" checked={onHomePage && !!comment.trim()} disabled={!comment.trim()} onChange={(e) => setOnHomePage(e.target.checked)} />
+            <span>
+              Apli.ai may show what I wrote on its home page, signed only with my course and year, never my name.
+              {!comment.trim() && ' Write a line first.'}
+            </span>
+          </label>
           <div className="sa-handin-foot">
             {saved && <span className="sa-saved">Saved</span>}
             <button type="submit" className="sa-btn is-small" disabled={busy || !stars}>

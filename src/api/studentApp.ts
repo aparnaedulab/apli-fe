@@ -90,7 +90,7 @@ export interface SimulationDetail {
   reviews: {
     average: number | null;
     count: number;
-    mine: { stars: number; comment: string | null } | null;
+    mine: { stars: number; comment: string | null; onHomePage: boolean } | null;
     canReview: boolean;
   };
   tasks: {
@@ -220,7 +220,7 @@ export const studentAppApi = {
   simulation: (slug: string) => api.get<SimulationDetail>(sim(slug)),
   reviews: (slug: string) =>
     api.get<{ reviews: SimulationReview[] }>(`${sim(slug)}/reviews`).then((r) => r.reviews),
-  saveReview: (slug: string, body: { stars: number; comment?: string }) => api.put<SimulationDetail>(`${sim(slug)}/review`, body),
+  saveReview: (slug: string, body: { stars: number; comment?: string; onHomePage?: boolean }) => api.put<SimulationDetail>(`${sim(slug)}/review`, body),
   start: (slug: string) => api.post<SimulationDetail>(`${sim(slug)}/start`),
   /** A file for a task's hand-in, of a kind that task takes. */
   upload: (file: File, slug: string, taskId: string) => {
