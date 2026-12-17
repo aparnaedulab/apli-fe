@@ -69,6 +69,9 @@ export default function Roles() {
   const [creatingIn, setCreatingIn] = useState<RoleScope | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // Retired roles stay out of the way until asked for: nobody can be given one.
+  const [showRetired, setShowRetired] = useState(false);
+  const retiredCount = roles.filter((r) => !r.isActive).length;
 
   const load = useCallback(async () => {
     try {
@@ -133,7 +136,9 @@ export default function Roles() {
         <div className="roles">
           <nav className="roles-list" aria-label="Roles">
             {SCOPES.map((s) => {
-              const inScope = roles.filter((r) => r.scope === s.key);
+              const inScope = roles.filter(
+                (r) => r.scope === s.key && (showRetired || r.isActive || r.id === selectedId),
+              );
               return (
                 <div key={s.key} className="roles-group">
                   <div className="roles-group-head">
@@ -166,6 +171,11 @@ export default function Roles() {
                 </div>
               );
             })}
+            {retiredCount > 0 && (
+              <button type="button" className="roles-add roles-retired-toggle" onClick={() => setShowRetired((v) => !v)}>
+                {showRetired ? 'Hide retired roles' : `Show retired roles (${retiredCount})`}
+              </button>
+            )}
           </nav>
 
           <section className="roles-pane">

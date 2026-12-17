@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { dateText, offersApi, type StudentOffer } from '../../api/offers';
 import { studentInviteApi, type StudentInvite } from '../../api/interviewInvites';
@@ -12,6 +12,8 @@ import {
 } from '../../api/studentApp';
 import Shell, { CompanyTile, SimulationTile } from './Shell';
 import ShareDialog from './Share';
+import { baselineApi, type BaselineStatus } from '../../api/baseline';
+import { OFFERED_KEY } from './StartTest';
 
 /**
  * The student dashboard: an overview of everything, on one screen.
@@ -49,6 +51,23 @@ export default function Home() {
       .catch(() => undefined);
   }, []);
   const [invites, setInvites] = useState<StudentInvite[]>([]);
+
+  // The starting test: offered straight after signing in, once a session.
+  // Skipped, it stays on the dashboard as a reminder until it is taken.
+  const navigate = useNavigate();
+  const [baseline, setBaseline] = useState<BaselineStatus | null>(null);
+  useEffect(() => {
+    baselineApi
+      .status()
+      .then((b) => {
+        if (b.due && !sessionStorage.getItem(OFFERED_KEY)) {
+          navigate('/student/start-test', { replace: true });
+          return;
+        }
+        setBaseline(b);
+      })
+      .catch(() => undefined);
+  }, [navigate]);
 
   // Gone at once; the server is told in the background.
   function hide(kind: 'suggestion' | 'run', id: string) {
@@ -88,10 +107,29 @@ export default function Home() {
             <span>
               <b>
                 {offers.length === 1
-                  ? `${offers[0]!.company.name} offered you an internship: ${offers[0]!.role}`
-                  : `You have ${offers.length} internship offers`}
+                  ? `${offers[0]!.company.name} offered you ${offers[0]!.kind === 'JOB' ? 'a job' : 'an internship'}: ${offers[0]!.role}`
+                  : `You have ${offers.length} offers`}
               </b>
               <small>Reply by {dateText(offers[0]!.respondBy)}. See the details and answer.</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+        {baseline?.test && baseline.attempt?.status !== 'COMPLETED' && (
+          <Link to="/student/start-test" className="of-banner bt-banner">
+            <span className="of-banner-icon" aria-hidden="true">
+              ✎
+            </span>
+            <span>
+              <b>
+                {baseline.attempt?.status === 'STARTED'
+                  ? `Finish your starting test: ${baseline.test.title}`
+                  : `Take your starting test: ${baseline.test.title}`}
+              </b>
+              <small>
+                {baseline.test.questionCount} questions in {baseline.test.minutes} minutes. See where you stand, section by
+                section.
+              </small>
             </span>
             <span aria-hidden="true">→</span>
           </Link>

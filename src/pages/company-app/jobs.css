@@ -19,67 +19,23 @@
    JOB LIST
 ══════════════════════════════════════════════════════════════════════════ */
 
-.jl-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.jw-locked { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--sa-blue-soft); font-size: 13.5px; }
 
-.jl-card {
-  display: flex; align-items: center; gap: 18px;
-  padding: 18px 22px;
-  border: 1px solid var(--sa-line);
-  border-radius: var(--jw-r);
-  background: var(--sa-card);
-  text-decoration: none; color: inherit;
-  transition: border-color .14s, box-shadow .14s, transform .14s;
-}
-.jl-card:hover { border-color: var(--sa-blue); box-shadow: var(--jw-sh-h); transform: translateY(-1px); }
-
-.jl-card-icon {
-  width: 44px; height: 44px; border-radius: 10px;
-  background: var(--sa-blue-soft);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 20px; flex-shrink: 0;
-}
-
-.jl-card-body { min-width: 0; flex: 1; }
-
-.jl-card-title {
-  font-size: 15px; font-weight: 750; color: var(--sa-ink);
-  margin-bottom: 5px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-.jl-card-meta {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 3px 0; font-size: 12.5px; color: var(--sa-ink-3);
-}
-
-.jl-dot {
-  display: inline-block; width: 3px; height: 3px;
-  border-radius: 50%; background: var(--sa-ink-3); opacity: .35; margin: 0 7px;
-}
+.jl-grid { list-style: none; margin: 0; padding: 0; display: grid; }
 
 .jl-pill {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
 }
 .jl-pill.is-draft     { background: var(--sa-soft);        color: var(--sa-ink-2); }
 .jl-pill.is-published { background: var(--sa-green-soft);  color: var(--sa-green); }
 .jl-pill.is-closed    { background: var(--sa-orange-soft); color: var(--sa-orange); }
-
-.jl-round-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 9px; border-radius: 999px;
-  background: var(--sa-blue-soft); color: var(--sa-blue);
-  font-size: 11.5px; font-weight: 700;
-}
-
-.jl-arrow { font-size: 20px; color: var(--sa-ink-3); flex-shrink: 0; }
 
 .jl-empty {
   display: flex; flex-direction: column; align-items: center; gap: 12px;
   padding: 72px 24px; text-align: center; color: var(--sa-ink-2);
   border: 1.5px dashed var(--sa-line); border-radius: var(--jw-r);
 }
-.jl-empty-icon { font-size: 48px; }
 .jl-empty b   { font-size: 18px; color: var(--sa-ink); font-family: var(--sa-display); }
 .jl-empty p   { font-size: 13.5px; color: var(--sa-ink-3); max-width: 360px; margin: 0; }
 
@@ -134,7 +90,7 @@
 
 .jn-nav-title {
   padding: 14px 16px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -200,7 +156,7 @@
 .jn-step.is-active .jn-label { color: var(--sa-blue); }
 
 .jn-sub {
-  font-size: 11px; color: var(--sa-ink-3); margin-top: 1px;
+  font-size: 12px; color: var(--sa-ink-3); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -219,7 +175,7 @@
 /* draft id at bottom of nav */
 .jn-nav-footer {
   padding: 10px 16px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sa-ink-3);
   background: color-mix(in srgb, var(--sa-soft) 40%, var(--sa-card));
   border-top: 1px solid var(--sa-line);
@@ -267,7 +223,7 @@
   border-radius: 999px;
   background: var(--sa-blue-soft);
   color: var(--sa-blue);
-  font-size: 11.5px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   white-space: nowrap;
 }
 
@@ -288,7 +244,7 @@
   display: flex; align-items: center; gap: 5px;
   margin-bottom: 1px;
 }
-.jf-label i   { font-style: normal; font-weight: 400; color: var(--sa-ink-3); font-size: 11.5px; }
+.jf-label i   { font-style: normal; font-weight: 400; color: var(--sa-ink-3); font-size: 12px; }
 /* required asterisk — small, inline, no extra borders or size */
 .jf-label .rq {
   color: var(--sa-orange);
@@ -327,16 +283,16 @@
 
 /* field sub-hint — below label, above input */
 .jf-field-hint {
-  font-size: 11.5px; color: var(--sa-ink-3);
+  font-size: 12px; color: var(--sa-ink-3);
   margin: 0 0 4px; line-height: 1.4;
 }
 
 /* inline warning */
 .jf-warn {
-  font-size: 11.5px; color: var(--sa-orange);
+  font-size: 12px; color: var(--sa-orange);
   margin: 5px 0 0; display: flex; align-items: center; gap: 5px;
 }
-.jf-warn::before { content: '⚠'; font-size: 11px; }
+.jf-warn::before { content: '!'; font-weight: 800; }
 
 /* ── field-level validation error ── */
 .jf-field.has-field-err input,
@@ -362,7 +318,7 @@
 }
 .jf-field-err-msg::before {
   content: '✕';
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   flex-shrink: 0;
   margin-top: 1px;
@@ -380,7 +336,7 @@
   background: var(--sa-soft); font-size: 13px; color: var(--sa-ink-2); white-space: nowrap;
 }
 
-.jf-hint { font-size: 11.5px; color: var(--sa-ink-3); margin: 0; line-height: 1.4; }
+.jf-hint { font-size: 12px; color: var(--sa-ink-3); margin: 0; line-height: 1.4; }
 
 .jf-divider { border: none; border-top: 1px solid var(--sa-line); margin: 2px 0; }
 
@@ -435,7 +391,7 @@
 .jf-toggle-box {
   width: 18px; height: 18px; border: 2px solid var(--sa-line); border-radius: 5px;
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: var(--sa-blue); margin-top: 2px;
+  font-size: 12px; font-weight: 800; color: var(--sa-blue); margin-top: 2px;
   transition: border-color .12s, background .12s;
 }
 .jf-toggle.on .jf-toggle-box { border-color: var(--sa-blue); background: var(--sa-blue); color: #fff; }
@@ -473,7 +429,7 @@
 
 .jr-type-icon  { font-size: 22px; }
 .jr-type-name  { font-size: 12.5px; font-weight: 750; color: var(--sa-ink); }
-.jr-type-hint  { font-size: 11px; color: var(--sa-ink-3); line-height: 1.35; }
+.jr-type-hint  { font-size: 12px; color: var(--sa-ink-3); line-height: 1.35; }
 
 /* round list */
 .jr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
@@ -500,7 +456,7 @@
 .jr-num {
   width: 26px; height: 26px; border-radius: 50%;
   background: var(--sa-soft); color: var(--sa-ink-3);
-  font-size: 11.5px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
   transition: background .12s, color .12s;
@@ -509,11 +465,11 @@
 .jr-type-ico { font-size: 17px; flex-shrink: 0; }
 .jr-sum { flex: 1; min-width: 0; }
 .jr-sum-title { font-size: 13px; font-weight: 750; color: var(--sa-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jr-sum-sub   { display: flex; flex-wrap: wrap; gap: 3px 0; font-size: 11.5px; color: var(--sa-ink-3); margin-top: 2px; }
+.jr-sum-sub   { display: flex; flex-wrap: wrap; gap: 3px 0; font-size: 12px; color: var(--sa-ink-3); margin-top: 2px; }
 .jr-dot  { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--sa-ink-3); opacity: .3; margin: 0 5px; vertical-align: middle; }
 .jr-badge {
   display: inline-flex; align-items: center; gap: 3px;
-  padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 700;
 }
 .jr-badge.elim   { background: var(--sa-orange-soft); color: var(--sa-orange); }
 .jr-badge.vid    { background: var(--jw-c-vid-soft); color: var(--jw-c-vid); }
@@ -531,7 +487,7 @@
 .jr-btn:hover     { background: var(--sa-soft); color: var(--sa-ink); border-color: var(--sa-ink-3); }
 .jr-btn.del:hover { background: #ffeaea; color: #c00; border-color: #fca5a5; }
 .jr-btn:disabled  { opacity: .28; cursor: not-allowed; }
-.jr-chev { font-size: 11px; color: var(--sa-ink-3); flex-shrink: 0; transition: transform .15s; }
+.jr-chev { font-size: 12px; color: var(--sa-ink-3); flex-shrink: 0; transition: transform .15s; }
 .jr-card.open .jr-chev { transform: rotate(180deg); }
 
 /* round body */
@@ -557,7 +513,7 @@
 .jr-elim-box {
   width: 18px; height: 18px; border: 2px solid var(--sa-line); border-radius: 4px;
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: var(--sa-orange); margin-top: 2px;
+  font-size: 12px; font-weight: 800; color: var(--sa-orange); margin-top: 2px;
   transition: border-color .12s, background .12s;
 }
 .jr-elim.on .jr-elim-box { border-color: var(--sa-orange); background: var(--sa-orange); color: #fff; }
@@ -606,7 +562,7 @@
   font-size: 14px; flex-shrink: 0;
 }
 .jr-vid-hd b   { display: block; font-size: 13px; color: var(--sa-ink); }
-.jr-vid-hd em  { font-style: normal; font-size: 11.5px; color: var(--sa-ink-3); }
+.jr-vid-hd em  { font-style: normal; font-size: 12px; color: var(--sa-ink-3); }
 
 .jr-vid-body  { padding: 14px; display: grid; gap: 12px; }
 
@@ -619,7 +575,7 @@
   background: var(--sa-card);
 }
 .jr-vid-t-ico { font-size: 20px; }
-.jr-vid-t-lbl { font-size: 11.5px; font-weight: 700; color: var(--sa-ink-3); margin-bottom: 4px; }
+.jr-vid-t-lbl { font-size: 12px; font-weight: 700; color: var(--sa-ink-3); margin-bottom: 4px; }
 .jr-vid-t-row { display: flex; align-items: center; gap: 6px; }
 .jr-vid-timer input {
   width: 64px; padding: 5px 8px;
@@ -636,7 +592,7 @@
 .jr-qs-count  {
   padding: 2px 9px; border-radius: 999px;
   background: var(--jw-c-vid-soft); color: var(--jw-c-vid);
-  font-size: 11px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
 }
 
 .jr-qs-list   { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -652,7 +608,7 @@
 .jr-q-num {
   width: 22px; height: 22px; border-radius: 50%;
   background: var(--jw-c-vid-soft); color: var(--jw-c-vid);
-  font-size: 11px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0; margin-top: 3px;
 }
@@ -685,7 +641,7 @@
 .jr-add-q:hover { background: var(--jw-c-vid-soft); border-color: var(--jw-c-vid); }
 
 .jr-vid-note {
-  font-size: 11.5px; color: var(--sa-ink-3); line-height: 1.5;
+  font-size: 12px; color: var(--sa-ink-3); line-height: 1.5;
   padding: 9px 11px; border-radius: 8px; background: var(--sa-soft);
 }
 
@@ -703,7 +659,7 @@
 }
 
 .jp-label {
-  font-size: 10.5px; font-weight: 800; letter-spacing: .06em;
+  font-size: 12px; font-weight: 800; letter-spacing: .06em;
   text-transform: uppercase; color: var(--sa-ink-3);
   display: flex; align-items: center; gap: 7px;
 }
@@ -762,7 +718,7 @@
 }
 
 .jp-kv-label {
-  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  font-size: 12px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .04em; color: var(--sa-ink-3); flex-shrink: 0;
 }
 .jp-kv-val { font-size: 12.5px; color: var(--sa-ink); text-align: right; }
@@ -777,7 +733,7 @@
 .jp-crit {
   padding: 3px 9px; border-radius: 999px;
   background: var(--sa-soft); color: var(--sa-ink-2);
-  font-size: 11px; font-weight: 600;
+  font-size: 12px; font-weight: 600;
 }
 .jp-crit.g { background: var(--sa-green-soft); color: var(--sa-green); }
 
@@ -791,19 +747,19 @@
 .jp-round-num {
   width: 22px; height: 22px; border-radius: 50%;
   background: var(--sa-blue); color: #fff;
-  font-size: 10px; font-weight: 800;
+  font-size: 12px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
 
 .jp-round-info { min-width: 0; }
 .jp-round-name { font-size: 12.5px; font-weight: 700; color: var(--sa-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jp-round-sub  { font-size: 11px; color: var(--sa-ink-3); }
+.jp-round-sub  { font-size: 12px; color: var(--sa-ink-3); }
 
 .jp-round-badge {
   margin-left: auto; flex-shrink: 0;
   padding: 2px 7px; border-radius: 999px;
-  font-size: 10px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
 }
 .jp-round-badge.elim   { background: var(--sa-orange-soft); color: var(--sa-orange); }
 .jp-round-badge.online { background: var(--sa-green-soft);  color: var(--sa-green);  }
@@ -812,7 +768,6 @@
 /* colleges in preview */
 .jp-colleges { display: grid; gap: 5px; }
 .jp-college { font-size: 12px; color: var(--sa-ink-2); display: flex; align-items: center; gap: 6px; }
-.jp-college::before { content: '🏫'; font-size: 11px; }
 
 /* team in preview */
 .jp-team { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -858,13 +813,13 @@
   width: 18px; height: 18px; border: 2px solid var(--sa-line); border-radius: 5px;
   flex-shrink: 0; margin-top: 2px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: var(--sa-blue);
+  font-size: 12px; font-weight: 800; color: var(--sa-blue);
   transition: border-color .12s, background .12s;
 }
 .jf-drive.on .jf-drive-cb { border-color: var(--sa-blue); background: var(--sa-blue); color: #fff; }
 .jf-drive-info b    { display: block; font-size: 13.5px; margin-bottom: 3px; }
 .jf-drive-info .sub { font-size: 12px; color: var(--sa-ink-3); display: block; }
-.jf-drive-info .wrn { color: var(--sa-orange); font-size: 11.5px; margin-top: 3px; display: block; }
+.jf-drive-info .wrn { color: var(--sa-orange); font-size: 12px; margin-top: 3px; display: block; }
 
 .jf-team-list { display: grid; gap: 8px; }
 .jf-teammate {
@@ -891,7 +846,7 @@
   width: 18px; height: 18px; border: 2px solid var(--sa-line); border-radius: 50%;
   margin-left: auto; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800; color: var(--sa-blue);
+  font-size: 12px; font-weight: 800; color: var(--sa-blue);
   transition: border-color .12s, background .12s;
 }
 .jf-teammate.on .jf-tm-cb { border-color: var(--sa-blue); background: var(--sa-blue); color: #fff; }
@@ -1154,14 +1109,14 @@
   gap: 4px;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .sr-kind-badge.test       { background: var(--sa-blue-soft);   color: var(--sa-blue); }
 .sr-kind-badge.simulation { background: var(--sa-green-soft);  color: var(--sa-green); }
 
 .sr-label {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--sa-ink-2);
   text-align: right;
   white-space: nowrap;
@@ -1175,7 +1130,7 @@
   color: var(--sa-ink);
 }
 .sr-date {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sa-ink-3);
 }
 
@@ -1210,4 +1165,61 @@
   .sr-toolbar { flex-direction: column; align-items: stretch; }
   .sr-filter-tabs { width: 100%; }
   .sr-filter-tab { flex: 1; text-align: center; }
+}
+
+/* Offer conditions, and the placement seasons a role goes to. */
+.jf-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 16px; }
+.jf-checkline { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; }
+.jf-seasons { display: grid; gap: 8px; margin-bottom: 22px; }
+.jf-seasons h3 { margin: 0; font-size: 15px; }
+.jf-season {
+  display: flex; gap: 10px; align-items: flex-start;
+  border: 1px solid var(--sa-rule, #e3e6ee); border-radius: 10px; padding: 10px 12px;
+  font-size: 13.5px; cursor: pointer;
+}
+.jf-season.on { border-color: var(--sa-brand, #2b50ff); background: rgba(43, 80, 255, 0.04); }
+.jf-season input { margin-top: 3px; }
+.jf-season .jf-hint { display: block; margin-top: 2px; }
+.jf-checkline input[type="checkbox"],
+.jf-season input[type="checkbox"] { width: 16px; height: 16px; flex: none; padding: 0; margin: 0; }
+.jf-season input[type="checkbox"] { margin-top: 3px; }
+.jf-checkline { justify-content: flex-start; text-align: left; }
+
+/* The form is a fieldset, so somebody who may only look cannot type in it. */
+fieldset.jf-col {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Placement seasons of one kind, and the box that ticks them all. */
+.jf-group { display: grid; gap: 8px; margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+.jf-group legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 700; }
+.jf-all { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--sa-soft); font-size: 14px; cursor: pointer; }
+.jf-all input[type="checkbox"] { width: 16px; height: 16px; flex: none; margin: 3px 0 0 1px; padding: 0; }
+.jf-all .jf-hint { display: block; }
+
+/* The university's own departments, kept apart from the affiliated colleges. */
+.jf-subhead {
+  margin: 10px 0 2px;
+  color: var(--sa-ink-3, #8591ad);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.jf-line {
+  display: block;
+}
+.jf-unit {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--sa-violet-soft, #ece6ff);
+  color: var(--sa-violet, #6d45f0);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
 }

@@ -1,0 +1,593 @@
+/* The starting test. Inside .sa, so it uses the student app's colours. */
+
+.bt {
+  padding-block: 32px 56px;
+}
+
+.bt-pad {
+  padding-block: 24px;
+}
+
+.bt h1 {
+  margin-top: 8px;
+  font-size: clamp(24px, 2.8vw, 32px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.bt-lede {
+  margin-top: 10px;
+  max-width: 62ch;
+  color: var(--sa-ink-2);
+}
+
+.bt-intro,
+.bt-result {
+  max-width: 760px;
+}
+
+.bt-facts {
+  display: flex;
+  gap: 12px;
+  margin: 22px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-facts li {
+  display: grid;
+  min-width: 104px;
+  padding: 12px 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-soft);
+}
+
+.bt-facts b {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.bt-facts span {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.bt-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-sections li {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.bt-sections small {
+  margin-left: 4px;
+  color: var(--sa-ink-2);
+}
+
+.bt-rules {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 22px;
+  padding-left: 20px;
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+.bt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.bt-note {
+  margin-top: 12px;
+  color: var(--sa-ink-3);
+  font-size: 13px;
+}
+
+/* --- the sitting ---------------------------------------------------------- */
+
+.bt-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: #fff;
+  box-shadow: var(--sa-shadow);
+}
+
+.bt-count {
+  margin-top: 2px;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.bt-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.bt-clock small {
+  color: var(--sa-ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bt-clock.is-low {
+  color: var(--sa-red);
+}
+
+.bt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 18px;
+  align-items: start;
+}
+
+.bt-q {
+  padding: 22px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+}
+
+.bt-q-section {
+  color: var(--sa-blue);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bt-q-stem {
+  margin: 8px 0 18px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.bt-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bt-option {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 1.5px solid var(--sa-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.bt-option:hover {
+  border-color: #c3cdf0;
+}
+
+.bt-option.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.bt-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bt-option:has(input:focus-visible) {
+  outline: 3px solid var(--sa-blue);
+  outline-offset: 2px;
+}
+
+.bt-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--sa-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bt-option.is-on .bt-letter {
+  background: var(--sa-blue);
+  color: #fff;
+}
+
+.bt-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.bt-clear {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bt-nav {
+  position: sticky;
+  top: 90px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-soft);
+}
+
+.bt-nav-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bt-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-dot {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--sa-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.bt-dot.is-done {
+  border-color: var(--sa-green);
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+}
+
+.bt-dot.is-here {
+  outline: 2px solid var(--sa-blue);
+  outline-offset: 1px;
+}
+
+.bt-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+}
+
+/* --- the result ------------------------------------------------------------ */
+
+.bt-bars {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-bars li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) 54px;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.bt-bar-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--sa-soft);
+}
+
+.bt-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sa-blue);
+}
+
+.bt-bars li.is-weak .bt-bar-track span {
+  background: var(--sa-orange);
+}
+
+.bt-bars li.is-weak .bt-bar-label {
+  font-weight: 700;
+}
+
+.bt-bar-value {
+  color: var(--sa-ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bt-review {
+  margin-top: 28px;
+  padding: 14px 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+}
+
+.bt-review summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bt-review ol {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-review li {
+  padding: 12px 14px;
+  border-left: 3px solid var(--sa-green);
+  border-radius: 6px;
+  background: var(--sa-soft);
+  font-size: 14px;
+}
+
+.bt-review li.is-wrong {
+  border-left-color: var(--sa-orange);
+}
+
+.bt-review-stem {
+  margin: 4px 0 6px;
+  font-weight: 650;
+  white-space: pre-line;
+}
+
+.bt-review-why {
+  margin-top: 6px;
+  color: var(--sa-ink-2);
+}
+
+/* The dashboard's reminder, once a test has been skipped. */
+.bt-banner {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 860px) {
+  .bt-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bt-nav {
+    position: static;
+  }
+
+  .bt-nav-grid {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .bt-bars li {
+    grid-template-columns: 110px minmax(0, 1fr) 46px;
+  }
+}
+
+/* How a question is answered, said above it. */
+.bt-how {
+  margin: 0 0 10px;
+  color: var(--sa-muted, #5b6478);
+  font-size: 14px;
+}
+
+/* A pick-several, sort or order question in the review: the answer beside yours. */
+.bt-review-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.bt-review-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bt-review .bt-review-lists ol,
+.bt-review .bt-review-lists ul {
+  display: block;
+  margin: 0;
+  padding-left: 20px;
+  list-style: revert;
+}
+
+.bt-review .bt-review-lists li {
+  padding: 1px 0;
+  border: 0;
+  background: none;
+}
+
+/* How a go went: time, pace, changes - beyond the score. */
+.bt-go {
+  margin-bottom: 18px;
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+}
+
+.bt-go h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.bt-go h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.bt-go-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.bt-go-stats li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sa-soft);
+}
+
+.bt-go-stats b {
+  font-size: 20px;
+}
+
+.bt-go-stats span,
+.bt-go-note {
+  color: var(--sa-muted, #5b6478);
+  font-size: 13px;
+}
+
+.bt-go-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.bt-go-sections {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.bt-go-sections li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+}
+
+.bt-go-pace {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.bt-go-pace th,
+.bt-go-pace td {
+  padding: 4px 14px 4px 0;
+  text-align: left;
+}
+
+.bt-go-pace td.is-warn {
+  color: var(--sa-orange, #c2410c);
+  font-weight: 700;
+}
+
+.bt-go-tips {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+/* Proctoring */
+.bt-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sa-bg, #f7f8fb);
+}
+.bt-gate > div {
+  max-width: 460px;
+  text-align: center;
+}
+.bt-gate h2 {
+  margin: 0 0 10px;
+  font-size: 24px;
+}
+.bt-gate p {
+  margin: 0 0 20px;
+  color: var(--sa-ink-2, #475569);
+  line-height: 1.55;
+}
+.bt-gate .bt-gate-clock {
+  margin: 16px 0 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.bt-proctor-warn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 14px;
+}
+.bt-proctor-warn .sa-link {
+  margin-left: auto;
+}
+.bt-proctor {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sa-soft, #f1f5f9);
+  font-size: 14px;
+}
+.bt-proctor.is-review {
+  background: #fff4e5;
+  color: #8a4b00;
+}

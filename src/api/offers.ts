@@ -1,12 +1,13 @@
 import { api } from './client';
 
 /**
- * Internship offers. A company offers one student an internship - only a
- * student who has shown it their work - and the student accepts or declines.
+ * Offers. A company offers one student an internship or a job - only a
+ * student who has shown it their work or applied to it - and the student accepts or declines.
  * An offer still waiting past its reply-by date has LAPSED.
  */
 
 export type WorkMode = 'REMOTE' | 'OFFICE' | 'HYBRID';
+export type OfferKind = 'INTERNSHIP' | 'JOB';
 export type OfferStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'LAPSED';
 
 export const WORK_MODE_LABEL: Record<WorkMode, string> = {
@@ -25,14 +26,22 @@ export const OFFER_STATUS: Record<OfferStatus, { label: string; tone: string }> 
 
 interface OfferBase {
   id: string;
+  kind: OfferKind;
+  /** The application it answers, when there is one. */
+  applicationId: string | null;
   role: string;
   about: string;
   workMode: WorkMode;
   city: string | null;
-  months: number;
+  /** Null for a job with no end date. */
+  months: number | null;
   startsOn: string | null;
   /** Rupees a month; null when unpaid. */
   stipend: number | null;
+  /** Rupees a year, for a job: the whole, and the part paid whatever happens. */
+  ctc: number | null;
+  fixedCtc: number | null;
+  conditions: string | null;
   respondBy: string;
   status: OfferStatus;
   respondedAt: string | null;
@@ -56,13 +65,18 @@ export interface StudentOffer extends OfferBase {
 export interface OfferBody {
   candidateId: string;
   runId?: string | null;
+  applicationId?: string | null;
+  kind: OfferKind;
   role: string;
   about: string;
   workMode: WorkMode;
   city?: string | null;
-  months: number;
+  months?: number | null;
   startsOn?: string | null;
   stipend?: number | null;
+  ctc?: number | null;
+  fixedCtc?: number | null;
+  conditions?: string | null;
   respondBy: string;
   noFee: boolean;
 }
@@ -78,6 +92,21 @@ export const offersApi = {
 
 /** "₹15,000 a month", or "Unpaid". */
 export const stipendText = (v: number | null) => (v ? `₹${v.toLocaleString('en-IN')} a month` : 'Unpaid');
+
+const lakhText = (v: number) => `₹${(v / 100_000).toFixed(2).replace(/\.?0+$/, '')} lakh a year`;
+
+/** What an offer pays: "₹6 lakh a year, ₹5 lakh of it fixed", or "₹15,000 a month". */
+export const offerPay = (o: Pick<OfferBase, 'ctc' | 'fixedCtc' | 'stipend'>) =>
+  o.ctc ? `${lakhText(o.ctc)}${o.fixedCtc && o.fixedCtc < o.ctc ? `, ${lakhText(o.fixedCtc).replace(' a year', '')} of it fixed` : ''}` : stipendText(o.stipend);
+
+/** How long it lasts and when it starts. */
+export const offerLength = (o: Pick<OfferBase, 'months' | 'startsOn' | 'kind'>) =>
+  [
+    o.months ? `${o.months} month${o.months === 1 ? '' : 's'}` : 'Permanent',
+    o.startsOn && `${o.kind === 'JOB' ? 'joining' : 'from'} ${dateText(o.startsOn)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
 /** "Hybrid · Pune" */
 export const placeText = (o: { workMode: WorkMode; city: string | null }) =>

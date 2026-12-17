@@ -140,7 +140,17 @@ export const inviteApi = {
 
 /* --- companies ------------------------------------------------------------- */
 
-export type CompanyStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
+export type CompanyStatus = 'PENDING' | 'VERIFIED' | 'REJECTED' | 'ON_HOLD' | 'SUSPENDED';
+
+/** One step in the conversation about a company's sign-up. */
+export interface ReviewEntry {
+  at: string;
+  kind: 'decision' | 'resubmitted';
+  byName: string;
+  status?: CompanyStatus;
+  message?: string | null;
+  changed?: string[];
+}
 
 export interface CompanySummary {
   id: string;
@@ -155,11 +165,19 @@ export interface CompanySummary {
   createdAt: string;
   memberCount: number;
   simulationCount: number;
+  /** The company asked to change what was verified, and it is waiting. */
+  changeRequested?: boolean;
+  /** Sent back after being on hold. */
+  resent?: boolean;
+  /** The message that goes with its current status. */
+  lastMessage?: string | null;
 }
 
 export interface CompanyList {
   companies: CompanySummary[];
   counts: Partial<Record<CompanyStatus, number>>;
+  /** Companies past review that asked to change their registration details. */
+  changes?: number;
 }
 
 export interface CompanyMemberRow {
@@ -182,8 +200,16 @@ export interface CompanyDetail {
   foundedYear: number | null;
   gstin: string | null;
   cin: string | null;
+  businessType: string | null;
+  businessTypeName?: string | null;
+  llpin: string | null;
+  pan: string | null;
+  udyam: string | null;
+  registrationNo: string | null;
+  foreignRegNo: string | null;
   city: string | null;
   state: string | null;
+  address: string | null;
   pincode: string | null;
   industry: { id: string; name: string } | null;
   /** What they typed because nothing on the list fitted; cleared once resolved. */
@@ -193,6 +219,15 @@ export interface CompanyDetail {
   reviewedAt: string | null;
   rejectionReason: string | null;
   isVerified: boolean;
+  /** A change to the verified details the company asked for, waiting for a decision. */
+  registrationChange: import('./company').RegistrationChange | null;
+  /** Automatic checks on the registration details. `ok` means nothing odd was found, never "confirmed". */
+  /** Answers to questions the super admin added to the sign-up form. */
+  answers?: { key: string; label: string; value: string }[];
+  reviewLog?: ReviewEntry[];
+  /** The decisions that make sense from where it stands. */
+  nextStatuses?: CompanyStatus[];
+  checks?: { key: string; label: string; level: 'ok' | 'warn' | 'stop'; text: string; lookup?: { label: string; url: string } }[];
   members: CompanyMemberRow[];
   invites: {
     id: string;
@@ -221,6 +256,19 @@ export const companyAdminApi = {
 
   invite: (id: string, data: { email: string; invitedName?: string; companyRole?: string }) =>
     api.post<{ link: string }>(`/admin/companies/${id}/invites`, data),
+
+  /** Which numbers each kind of business gives at sign-up, and which checks run. */
+  registrationRules: () =>
+    api.get<{ rules: RegistrationRules; defaults: RegistrationRules; formats: Record<string, { shape: string; hasPattern: boolean }> }>(
+      '/admin/companies/registration-rules',
+    ),
+  saveRegistrationRules: (rules: RegistrationRules) =>
+    api.put<{ rules: RegistrationRules }>('/admin/companies/registration-rules', rules).then((r) => r.rules),
+  resetRegistrationRules: () => api.delete<{ rules: RegistrationRules }>('/admin/companies/registration-rules'),
+
+  /** Accept (the new details replace the old) or decline, with a reason, a change the company asked for. */
+  decideChange: (id: string, approve: boolean, note?: string) =>
+    api.post<{ name: string }>(`/admin/companies/${id}/registration-change`, { approve, note }),
 
   cancelInvite: (id: string, inviteId: string) =>
     api.delete<void>(`/admin/companies/${id}/invites/${inviteId}`),
@@ -260,3 +308,23 @@ export const industryAdminApi = {
 
   remove: (id: string) => api.delete<void>(`/admin/industries/${id}`),
 };
+
+
+/** The super admin's registration rules, exactly as the server keeps them. */
+export interface RegistrationRules {
+  blockFreeMail: boolean;
+  /** The sign-up form, field by field, in order. */
+  form: import('../lib/signupForm').FormField[];
+  matchPanAcrossGstins: boolean;
+  fields: Record<
+    import('./registration').IdField,
+    { label: string; help: string; formatCheck: boolean; checkDigit?: boolean; unique: boolean; ask?: 'byType' | 'required' | 'optional' | 'hidden' }
+  >;
+  businessTypes: {
+    key: string;
+    name: string;
+    help: string;
+    active: boolean;
+    fields: Record<import('./registration').IdField, import('./registration').IdLevel>;
+  }[];
+}

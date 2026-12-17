@@ -91,7 +91,7 @@ export default function SuperSetup() {
             ← Institutions
           </Link>
           <div className="sa-who">
-            <span className="sa-mark" style={{ background: state?.tenant.brandColor ?? 'var(--brand)' }} aria-hidden="true">
+            <span className="sa-tenant-mark" style={{ background: state?.tenant.brandColor ?? 'var(--brand)' }} aria-hidden="true">
               {state?.tenant.logoUrl ? (
                 <img src={state.tenant.logoUrl} alt="" />
               ) : (

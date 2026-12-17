@@ -1,0 +1,257 @@
+/* Mock tests: the list, and one test's page. Inside .sa. */
+
+.mt {
+  padding-block: 24px 56px;
+}
+
+.mt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.mt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mt-chip {
+  padding: 6px 12px;
+  border: 1.5px solid var(--sa-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mt-chip small {
+  margin-left: 3px;
+  color: var(--sa-ink-3);
+}
+
+.mt-chip.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+}
+
+.mt-search input {
+  width: min(280px, 100%);
+  padding: 8px 12px;
+  border: 1.5px solid var(--sa-line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.mt-search input:focus {
+  outline: 2px solid var(--sa-blue);
+  outline-offset: 1px;
+}
+
+.mt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: #fff;
+  box-shadow: var(--sa-shadow);
+}
+
+.mt-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mt-stream,
+.mt-level,
+.mt-live {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mt-stream {
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+}
+
+.mt-level {
+  background: var(--sa-soft);
+  color: var(--sa-ink-2);
+}
+
+.mt-live {
+  background: var(--sa-orange-soft);
+  color: #a6421a;
+}
+
+.mt-card h2 {
+  margin-top: 4px;
+  font-size: 16.5px;
+  line-height: 1.3;
+}
+
+.mt-card h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mt-card h2 a:hover {
+  text-decoration: underline;
+}
+
+.mt-meta,
+.mt-sections {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.mt-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--sa-line);
+}
+
+.mt-score {
+  font-size: 13px;
+  color: var(--sa-ink-2);
+}
+
+.mt-score b {
+  color: var(--sa-ink);
+}
+
+.mt-score.is-new {
+  color: var(--sa-ink-3);
+}
+
+.mt-back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.mt-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 28px;
+  align-items: start;
+}
+
+.mt-history {
+  padding: 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-soft);
+}
+
+.mt-history h2 {
+  margin-bottom: 10px;
+  font-size: 14.5px;
+}
+
+.mt-history ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mt-history a {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 42px;
+  grid-template-areas: 'go bar pct' 'go date date';
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--sa-ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.mt-history a:hover {
+  background: #fff;
+}
+
+.mt-history a > span:first-child {
+  grid-area: go;
+  font-weight: 650;
+}
+
+.mt-history-bar {
+  grid-area: bar;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #fff;
+}
+
+.mt-history-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sa-blue);
+}
+
+.mt-history b {
+  grid-area: pct;
+  text-align: right;
+}
+
+.mt-history small {
+  grid-area: date;
+  color: var(--sa-ink-3);
+}
+
+@media (max-width: 860px) {
+  .mt-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mt-scheduled {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 13px;
+}
+.mt-scheduled.is-done {
+  background: #e8f6ee;
+  color: #17663a;
+}
+.mt-scheduled.is-missed {
+  background: var(--sa-soft, #f1f5f9);
+  color: var(--sa-ink-2, #475569);
+}

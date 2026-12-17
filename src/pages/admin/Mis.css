@@ -1,0 +1,112 @@
+.mis-h2 {
+  margin: 8px 0 10px;
+  font-size: 17px;
+}
+.mis-note {
+  margin: 0;
+  font-size: 13.5px;
+}
+.mis-table th.num,
+.mis-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mis-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.mis-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-2);
+}
+.mis-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.mis-form input,
+.mis-form select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.mis-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.mis-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.mis-form legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.mis-batches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 14px;
+  max-height: 220px;
+  overflow: auto;
+}
+.mis-form .mis-batch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.mis-table th {
+  white-space: nowrap;
+}
+.mis-table td:first-child {
+  min-width: 260px;
+}
+.mis-table td:first-child .gv-muted {
+  white-space: nowrap;
+}
+/* Wide tables scroll inside their box rather than widening the page. */
+.gv > * {
+  min-width: 0;
+}
+.gv .table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.mis-college + .mis-college {
+  margin-top: 12px;
+}
+.mis-college-name {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mis-form fieldset > .mis-college .mis-batches {
+  max-height: none;
+}
+.mis-form fieldset {
+  max-height: 360px;
+  overflow: auto;
+}

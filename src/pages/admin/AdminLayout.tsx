@@ -1,8 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { studentActivityApi } from '../../api/studentActivity';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { PickTenantFirst } from '../../components/TenantSwitcher';
 import { AppFrame, type NavItem as FrameItem } from '../student-app/Shell';
 import './AdminLayout.css';
 import './admin-app.css';
@@ -16,6 +14,8 @@ interface NavItem extends FrameItem {
   needs?: string;
   /** Shown only where the institution has this feature switched on. */
   module?: string;
+  /** Only for the platform team (true), or only for everybody else (false). */
+  platform?: boolean;
 }
 
 /**
@@ -27,33 +27,66 @@ interface NavItem extends FrameItem {
  * do it.
  */
 const MAIN: NavItem[] = [
-  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/students', label: 'Students', needs: 'student:read' },
+  { to: '/admin/colleges', label: 'Colleges', needs: 'college:read' },
+  { to: '/platform/companies', label: 'Companies', platform: true },
+  { to: '/admin/companies', label: 'Companies', needs: 'company:read', platform: false },
+  { to: '/platform/reviews', label: 'Reviews', platform: true },
   { to: '/admin/simulations', label: 'Simulations', needs: 'student:read' },
   { to: '/admin/work', label: 'Student work', needs: 'student:read' },
   { to: '/admin/offers', label: 'Offers', needs: 'student:read' },
   { to: '/admin/interviews', label: 'Interviews', needs: 'student:read' },
+  { to: '/admin/batches', label: 'Batches', needs: 'batch:read' },
+  { to: '/admin/grievances', label: 'Grievances', needs: 'grievance:handle', module: 'compliance.grievances' },
+  { to: '/platform/tests', label: 'Tests', platform: true },
+  { to: '/admin/mock-tests', label: 'Mock tests', needs: 'mocktest:write' },
+  { to: '/admin/learn', label: 'Learn', needs: 'mocktest:write' },
+  { to: '/admin/mis', label: 'MIS reports', needs: 'report:read' },
+  { to: '/admin/logins', label: 'Logins', needs: 'login:manage' },
+  { to: '/admin/roles', label: 'Role management', needs: 'role:manage' },
+  { to: '/admin/audit', label: 'Audit trail', needs: 'audit:read' },
+];
+
+/** The platform console's own pages, for the super admin. */
+const CONSOLE: NavItem[] = [
+  { to: '/platform/companies', label: 'Companies (verify)' },
+  { to: '/platform/reviews', label: 'Reviews' },
+  { to: '/platform/students', label: 'All students' },
+  { to: '/platform/tests', label: 'Tests' },
+  { to: '/platform/learn', label: 'Learn library' },
+  { to: '/platform/requests', label: 'Partner requests' },
+  { to: '/platform/grievances', label: 'Apli.ai grievances' },
+  { to: '/platform/data', label: 'Onboard data' },
+  { to: '/platform/demo-logins', label: 'Demo logins' },
 ];
 
 const MENU: NavItem[] = [
+  { to: '/admin/mis', label: 'MIS console', needs: 'report:read' },
   { to: '/admin/colleges', label: 'Colleges', needs: 'college:read' },
   { to: '/admin/batches', label: 'Batches', needs: 'batch:read' },
   { to: '/admin/companies', label: 'Companies', needs: 'company:read' },
+  { to: '/admin/grievances', label: 'Grievances', needs: 'grievance:handle', module: 'compliance.grievances' },
   { to: '/admin/setup', label: 'Set up', needs: 'college:write' },
   { to: '/admin/map-data', label: 'Map data', needs: 'college:read' },
   { to: '/admin/users', label: 'Users', needs: 'login:manage' },
   { to: '/admin/invites', label: 'Invitations', needs: 'login:manage' },
   { to: '/admin/logins', label: 'Logins', needs: 'login:manage' },
   { to: '/admin/roles', label: 'Role management', needs: 'role:manage' },
+  { to: '/admin/audit', label: 'Audit trail', needs: 'audit:read' },
   { to: '/admin/settings', label: 'Settings', needs: 'settings:write' },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { user, tenant, can, hasModule } = useAuth();
 
+  const platform = Boolean(user?.isPlatform);
   const allowed = useCallback(
-    (item: NavItem) => (!item.needs || can(item.needs)) && (!item.module || hasModule(item.module)),
-    [can, hasModule],
+    (item: NavItem) =>
+      (!item.needs || can(item.needs)) &&
+      (!item.module || hasModule(item.module)) &&
+      (item.platform === undefined || item.platform === platform),
+    [can, hasModule, platform],
   );
   // What is waiting, counted on the menu: work handed in and not yet reviewed.
   const [inReview, setInReview] = useState(0);
@@ -65,29 +98,25 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       .catch(() => undefined);
   }, [tenant, can]);
 
-  const nav = useMemo(
-    () => MAIN.filter(allowed).map((n) => (n.to === '/admin/work' ? { ...n, badge: inReview } : n)),
-    [allowed, inReview],
-  );
-  const menu = useMemo(() => MENU.filter(allowed), [allowed]);
-
-  // The platform team works inside one institution at a time; say which,
-  // and give them the way back to the console.
-  const extra = (
-    <>
-      {user?.isPlatform && (
-        <Link to="/platform" className="adm-tenant" title="Back to the platform console">
-          <span className="adm-tenant-label">{tenant ? 'In' : 'No institution'}</span>
-          {tenant && <b>{tenant.shortName || tenant.name}</b>}
-          <span aria-hidden="true">↩</span>
-        </Link>
-      )}
-    </>
-  );
+  // Every place to go is a tab: what fits sits across the top, the rest -
+  // set-up, people, the console's own pages - waits under More. The person's
+  // own menu keeps only signing out. Nothing twice.
+  const nav = useMemo(() => {
+    const seen = new Set<string>();
+    // The super admin verifies companies on the console's Companies tab; the
+    // university's own list would be a second "Companies".
+    const menu = MENU.filter((m) => allowed(m) && !(platform && m.to === '/admin/companies'));
+    return [...MAIN.filter(allowed), ...(platform ? CONSOLE : []), ...menu]
+      .filter((n) => !seen.has(n.to) && seen.add(n.to))
+      .map((n) => (n.to === '/admin/work' ? { ...n, badge: inReview } : n));
+  }, [allowed, inReview, platform]);
 
   return (
-    <AppFrame nav={nav} menu={menu} home="/admin" extra={extra} className="adm">
-      <div className="sa-wrap adm-page">{user?.isPlatform && !tenant ? <PickTenantFirst /> : children}</div>
+    <AppFrame nav={nav} home="/admin" className="adm" more>
+      <div className="sa-wrap adm-page">
+        {/* The super admin is put inside the university on signing in; that takes a moment. */}
+        {user?.isPlatform && !tenant ? <p className="muted">Loading…</p> : children}
+      </div>
     </AppFrame>
   );
 }

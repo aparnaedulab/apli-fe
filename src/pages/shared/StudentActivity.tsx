@@ -1,3 +1,4 @@
+import { offerPay } from '../../api/offers';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import AdminTable, { cell, type Column, type Filter } from '../admin/AdminTable';
 import { ApiError } from '../../api/client';
@@ -250,8 +251,12 @@ export function WorkList({ base, bare, children }: ListProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Internship offers                                                           */
+/* Offers                                                                      */
 /* -------------------------------------------------------------------------- */
+
+/** How long it lasts and what it pays: "Permanent · ₹6 lakh a year". */
+const termsOf = (o: Pick<OfferRow, 'months' | 'stipend' | 'ctc' | 'kind' | 'startsOn'>) =>
+  `${o.months ? `${o.months} ${o.months === 1 ? 'month' : 'months'}` : 'Permanent'} · ${offerPay({ ctc: o.ctc, fixedCtc: null, stipend: o.stipend })}`;
 
 export function OffersList({ base, bare, children }: ListProps) {
   const { openStudent, panel } = useStudentPanel(base);
@@ -262,13 +267,13 @@ export function OffersList({ base, bare, children }: ListProps) {
       label: 'Student',
       render: (o) => <StudentName name={o.student} sub={o.college ?? o.email} onOpen={() => openStudent(o.studentId)} />,
     },
-    { key: 'role', label: 'Internship', render: (o) => cell.primary(o.role, o.company) },
+    { key: 'role', label: 'Role', render: (o) => cell.primary(o.role, `${o.kind === 'JOB' ? 'Job' : 'Internship'} · ${o.company}`) },
     {
       key: 'terms',
       label: 'Terms',
       render: (o) =>
         cell.primary(
-          `${o.months} ${o.months === 1 ? 'month' : 'months'} · ${rupees(o.stipend)}`,
+          termsOf(o),
           o.workMode === 'REMOTE' || !o.city ? workMode(o.workMode) : `${workMode(o.workMode)} · ${o.city}`,
         ),
     },
@@ -289,14 +294,14 @@ export function OffersList({ base, bare, children }: ListProps) {
     <>
       <AdminTable<OfferRow>
         bare={bare}
-        title="Internship offers"
-        lede="Internships companies have offered students, usually on the strength of their simulation work, and what each student said."
+        title="Offers"
+        lede="Jobs and internships companies have offered students, after an application or on the strength of their work, and what each student said."
         path={`${base}/offers`}
         searchPlaceholder="Search by student name or email…"
         rowKey={(o) => o.id}
         columns={columns}
         filters={[{ key: 'status', label: 'Any status', options: options(OFFER_LABEL) }]}
-        emptyMessage="No internship offers yet."
+        emptyMessage="No offers yet."
       >
         {children}
       </AdminTable>
@@ -485,7 +490,7 @@ export function StudentPanel({ base, id, onClose }: { base: ActivityBase; id: st
               </section>
 
               <section className="sv-section">
-                <h3>Internship offers ({s.offers.length})</h3>
+                <h3>Offers ({s.offers.length})</h3>
                 {s.offers.length === 0 ? (
                   <p className="muted">No offers yet.</p>
                 ) : (
@@ -497,7 +502,7 @@ export function StudentPanel({ base, id, onClose }: { base: ActivityBase; id: st
                           <div className="sv-item-main">
                             <b>{o.role}</b>
                             <span>
-                              {o.company} · {o.months} {o.months === 1 ? 'month' : 'months'} · {rupees(o.stipend)}
+                              {o.company} · {termsOf(o)}
                             </span>
                           </div>
                           <div className="sv-item-side">

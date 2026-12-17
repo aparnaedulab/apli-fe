@@ -6,7 +6,6 @@ import {
   PROCESS_TYPE_LABELS,
   QUESTION_TYPE_LABELS,
   ROUND_TYPE_LABELS,
-  ROUND_TYPE_ICONS,
   ROUND_TYPE_HINTS,
   STATUS_LABELS,
   type CreateProcessInput,
@@ -18,14 +17,15 @@ import {
   type RoundInput,
 } from '../../api/companyInterviews';
 import type { JobOption } from '../../api/jobs';
-import { companyInviteApi, INVITE_STATUS, type CompanyInvite } from '../../api/interviewInvites';
+import { companyInviteApi, INVITE_STATUS, slotText, type CompanyInvite } from '../../api/interviewInvites';
 import Frame from './Frame';
+import { useAccess } from './access';
+import RoundIcon from '../../components/RoundIcon';
 import './interviews.css';
 
 const msg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const VIDEO = 'VIDEO_INTERVIEW';
 const SIMULATION = 'WORK_SIMULATION';
-const iconOf = (type: string) => ROUND_TYPE_ICONS[type] ?? '🧩';
 const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 /** The students a company has invited, with where each one is. */
@@ -47,7 +47,7 @@ function InviteRows({ invites }: { invites: CompanyInvite[] }) {
               </span>
               <span className="ip-invite-where">
                 {v.status === 'ACCEPTED' && round
-                  ? `Round ${round.order} of ${v.process.rounds.length}: ${round.name}`
+                  ? `Round ${round.order} of ${v.process.rounds.length}: ${round.name}${round.slot ? ` · ${round.ownTime ? 'finish by ' : ''}${slotText(round.slot.startsAt)}` : ''}`
                   : `Invited ${dayText(v.createdAt)}`}
               </span>
               <span className={`sa-status ${st.tone}`}>{st.label}</span>
@@ -62,6 +62,7 @@ function InviteRows({ invites }: { invites: CompanyInvite[] }) {
 /* ─── List ──────────────────────────────────────────────────────────────── */
 
 export function CompanyInterviewList() {
+  const may = useAccess().edits('interviews');
   const [rows, setRows] = useState<InterviewProcessSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -99,16 +100,17 @@ export function CompanyInterviewList() {
           <div>
             <p className="sa-eyebrow">Interviews</p>
             <h1>
-              Design your <span className="sa-mark">hiring process</span>
+              Your <span className="sa-mark">interviews</span>
             </h1>
             <p className="sa-lede">
-              Build reusable interview pipelines — pick the rounds, set their type, and use them
-              across drives and openings.
+              Open a student to set a time, watch their recorded answers and give your verdict.
             </p>
           </div>
-          <button type="button" className="sa-btn" onClick={() => navigate('/company/interviews/new')}>
-            New process <span aria-hidden="true">→</span>
-          </button>
+          {may && (
+            <button type="button" className="sa-btn is-ghost" onClick={() => navigate('/company/interviews/new')}>
+              New plan
+            </button>
+          )}
         </div>
       </section>
 
@@ -116,17 +118,39 @@ export function CompanyInterviewList() {
         {error && <p className="sa-alert">{error}</p>}
         {!rows && !error && <p className="sa-loading">Loading…</p>}
 
+        <section className="ip-invited">
+          <h2>Students you invited</h2>
+          {invites === null && <p className="sa-loading">Loading…</p>}
+          {invites && invites.length === 0 && (
+            <p className="ip-muted">
+              No one yet. Press Invite to interview beside a job's applicant, or on a student's page.
+            </p>
+          )}
+          {invites && invites.length > 0 && <InviteRows invites={invites} />}
+        </section>
+
+        {rows && (
+          <div className="ip-plans-head">
+            <h2>Interview plans</h2>
+            <p>
+              A job brings its own rounds: inviting an applicant uses them, and the plan appears here. Make a plan by hand only
+              for students who did not apply for a job.
+            </p>
+          </div>
+        )}
+
         {rows && rows.length === 0 && (
           <div className="ip-empty">
-            <span style={{ fontSize: 40 }}>🗂️</span>
-            <b>No interview processes yet</b>
+            <b>No plans yet</b>
             <span>
               Create your first process — decide on the rounds, their type, and whether each one
               eliminates candidates or is just for evaluation.
             </span>
-            <button type="button" className="sa-btn" onClick={() => navigate('/company/interviews/new')}>
-              Create your first process
-            </button>
+            {may && (
+              <button type="button" className="sa-btn" onClick={() => navigate('/company/interviews/new')}>
+                Create your first process
+              </button>
+            )}
           </div>
         )}
 
@@ -146,6 +170,12 @@ export function CompanyInterviewList() {
                     <span className="ip-rounds-pill">
                       {p.roundCount} round{p.roundCount === 1 ? '' : 's'}
                     </span>
+                    {p.jobId && (
+                      <>
+                        <span className="ip-meta-dot" />
+                        <Link to={`/company/jobs/${p.jobId}/applicants`}>From your job</Link>
+                      </>
+                    )}
                     {p.inviteCount > 0 && (
                       <>
                         <span className="ip-meta-dot" />
@@ -167,9 +197,9 @@ export function CompanyInterviewList() {
                 </div>
                 <div className="ip-card-actions">
                   <Link to={`/company/interviews/${p.id}`} className="sa-btn is-ghost ip-card-edit-btn">
-                    Edit
+                    {may ? 'Edit' : 'Open'}
                   </Link>
-                  {p.inviteCount === 0 && (
+                  {may && p.inviteCount === 0 && (
                     <button
                       type="button"
                       className="ip-card-del-btn"
@@ -184,18 +214,6 @@ export function CompanyInterviewList() {
             ))}
           </ul>
         )}
-
-        <section className="ip-invited">
-          <h2>Students you invited</h2>
-          {invites === null && <p className="sa-loading">Loading…</p>}
-          {invites && invites.length === 0 && (
-            <p className="ip-muted">
-              No one yet. Invite a student from their work - under Students' work, Shared with you, or a simulation's
-              analytics.
-            </p>
-          )}
-          {invites && invites.length > 0 && <InviteRows invites={invites} />}
-        </section>
       </div>
     </Frame>
   );
@@ -314,7 +332,7 @@ function RoundCard({
       <div className="ip-round-main">
         {/* Summary row */}
         <div className="ip-round-summary" onClick={onToggle}>
-          <span className="ip-round-type-icon">{iconOf(r.type)}</span>
+          <span className="ip-round-type-icon"><RoundIcon type={r.type} /></span>
           <div className="ip-round-summary-text">
             <b>{r.name || labelOf(r.type)}</b>
             <span>
@@ -359,7 +377,7 @@ function RoundCard({
                 >
                   {types.map((t) => (
                     <option key={t.value} value={t.value}>
-                      {iconOf(t.value)} {t.label}
+                      {t.label}
                     </option>
                   ))}
                 </select>
@@ -571,14 +589,14 @@ function RoundCard({
                   className={`ip-loc-btn ${!r.isOnline ? 'is-on' : ''}`}
                   onClick={() => onUpdate({ isOnline: false })}
                 >
-                  📍 In-person
+                  In person
                 </button>
                 <button
                   type="button"
                   className={`ip-loc-btn ${r.isOnline ? 'is-on' : ''}`}
                   onClick={() => onUpdate({ isOnline: true })}
                 >
-                  🌐 Online
+                  Online
                 </button>
               </div>
               <div className="ip-field ip-location-input">
@@ -639,6 +657,8 @@ function RoundCard({
 /* ── Main editor ──────────────────────────────────────────────────────── */
 
 export function CompanyInterviewEditor() {
+  const { edits } = useAccess();
+  const may = edits('interviews');
   const { id } = useParams<{ id: string }>();
   const isNew = !id || id === 'new';
   const navigate = useNavigate();
@@ -898,6 +918,7 @@ export function CompanyInterviewEditor() {
               <select
                 value={status}
                 className="ip-status-select"
+                disabled={!may}
                 onChange={(e) => { setStatus(e.target.value as InterviewProcessStatus); markDirty(); }}
               >
                 <option value="DRAFT">Draft</option>
@@ -905,19 +926,21 @@ export function CompanyInterviewEditor() {
                 <option value="ARCHIVED">Archived</option>
               </select>
             )}
-            <button
-              type="button"
-              className="sa-btn"
-              onClick={() => void save()}
-              disabled={saving || (!dirty && !isNew)}
-            >
-              {saving ? 'Saving…' : isNew ? 'Create & save' : 'Save changes'}
-            </button>
+            {may && (
+              <button
+                type="button"
+                className="sa-btn"
+                onClick={() => void save()}
+                disabled={saving || (!dirty && !isNew)}
+              >
+                {saving ? 'Saving…' : isNew ? 'Create & save' : 'Save changes'}
+              </button>
+            )}
           </div>
         </div>
 
         {saveError && <p className="sa-alert" style={{ marginBottom: 16 }}>{saveError}</p>}
-        {locked && (
+        {may && locked && (
           <div className="ip-locked">
             <span>
               <b>Students are going through this process,</b> so its rounds are fixed - changing them would move
@@ -939,7 +962,7 @@ export function CompanyInterviewEditor() {
                 <h2>Process details</h2>
                 <p>Name this pipeline, describe its purpose, and choose the type of hire.</p>
               </div>
-              <div className="ip-section-body">
+              <fieldset className="ip-section-body ip-plain-fieldset" disabled={!may}>
 
                 <div className="ip-field">
                   <label className="ip-label" htmlFor="ip-title">
@@ -975,8 +998,8 @@ export function CompanyInterviewEditor() {
                   <div className="ip-type-grid">
                     {(
                       [
-                        { key: 'HIRING' as const, icon: '💼', label: 'Full-time / Lateral hire', hint: 'Permanent roles, contracts, or direct placements' },
-                        { key: 'INTERNSHIP' as const, icon: '🎓', label: 'Internship', hint: 'Stipend-based or academic credit internships' },
+                        { key: 'HIRING' as const, label: 'Full-time / Lateral hire', hint: 'Permanent roles, contracts, or direct placements' },
+                        { key: 'INTERNSHIP' as const, label: 'Internship', hint: 'Stipend-based or academic credit internships' },
                       ]
                     ).map((t) => (
                       <button
@@ -985,7 +1008,6 @@ export function CompanyInterviewEditor() {
                         className={`ip-type-card ${processType === t.key ? 'is-on' : ''}`}
                         onClick={() => { setProcessType(t.key); markDirty(); }}
                       >
-                        <span className="ip-type-icon">{t.icon}</span>
                         <span>
                           <b>{t.label}</b>
                           <span>{t.hint}</span>
@@ -995,12 +1017,12 @@ export function CompanyInterviewEditor() {
                   </div>
                 </div>
 
-              </div>
+              </fieldset>
             </section>
 
             {/* Info card */}
             <div className="ip-info-card">
-              <span className="ip-info-icon">💡</span>
+              
               <div>
                 <b>How this works</b>
                 <p>
@@ -1027,13 +1049,13 @@ export function CompanyInterviewEditor() {
               <div className="ip-section-body">
                 {rounds.length === 0 && (
                   <div className="ip-rounds-empty">
-                    <span>🎯</span>
+                    
                     <p>No rounds yet. Add your first one below.</p>
                   </div>
                 )}
 
                 {rounds.length > 0 && (
-                  <fieldset className="ip-rounds-fieldset" disabled={locked}>
+                  <fieldset className="ip-rounds-fieldset" disabled={locked || !may}>
                   <ol className="ip-rounds">
                     {rounds.map((r, i) => (
                       <RoundCard
@@ -1060,7 +1082,7 @@ export function CompanyInterviewEditor() {
                 )}
 
                 {/* Add round picker */}
-                {locked ? null : showRoundPicker ? (
+                {locked || !may ? null : showRoundPicker ? (
                   <div className="ip-add-round-picker">
                     <div className="ip-picker-header">
                       <span>Choose a round type</span>
@@ -1074,13 +1096,14 @@ export function CompanyInterviewEditor() {
                           className="ip-picker-card"
                           onClick={() => addRound(t.value, t.label)}
                         >
-                          <span className="ip-picker-icon">{iconOf(t.value)}</span>
+                          <span className="ip-picker-icon"><RoundIcon type={t.value} size={22} /></span>
                           <b>{t.label}</b>
                           <span>{ROUND_TYPE_HINTS[t.value] ?? 'A kind of round you added'}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="ip-own-type">
+                    {/* A new kind of round joins the shared list, which is kept with jobs. */}
+                    {edits('jobs') && <div className="ip-own-type">
                       <input
                         type="text"
                         maxLength={60}
@@ -1102,7 +1125,7 @@ export function CompanyInterviewEditor() {
                       >
                         {addingType ? 'Adding…' : 'Add it'}
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 ) : (
                   <button
@@ -1141,7 +1164,7 @@ export function CompanyInterviewEditor() {
         </div>
 
         {/* ── Sticky save bar ── */}
-        <div className="ip-save-bar">
+        {may && <div className="ip-save-bar">
           <span className={`ip-save-hint ${dirty ? 'is-dirty' : saved ? 'is-saved' : ''}`}>
             {saving
               ? 'Saving…'
@@ -1166,7 +1189,7 @@ export function CompanyInterviewEditor() {
               {saving ? 'Saving…' : isNew ? 'Create process' : 'Save changes'}
             </button>
           </div>
-        </div>
+        </div>}
 
       </div>
     </Frame>

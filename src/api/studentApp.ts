@@ -1,4 +1,7 @@
+import type { MediaItem } from './companyApp';
+import type { FileType } from './taskPages';
 import { api } from './client';
+import type { Trace } from '../lib/testTrace';
 import type { Answers, HandInKind, MarkedCheck, StudentPage } from './taskPages';
 
 /** The rebuilt student app's API: /api/student-app/... and the review queue. */
@@ -72,7 +75,7 @@ export interface Dashboard {
 }
 
 export interface SimulationDetail {
-  simulation: SimulationCard & { headline: string | null; about: string | null; videoUrl: string | null };
+  simulation: SimulationCard & { headline: string | null; about: string | null; videoUrl: string | null; media: MediaItem[] };
   company: {
     name: string;
     headline: string | null;
@@ -107,6 +110,10 @@ export interface SimulationDetail {
     checks: Record<string, MarkedCheck>;
     /** How this task may be handed in. */
     handInKinds: HandInKind[];
+    /** Videos and pictures the company added to explain this task. */
+    media: MediaItem[];
+    /** Which files the hand-in takes. */
+    fileTypes: FileType[];
     minutes: number;
     done: boolean;
     handedIn: {
@@ -215,16 +222,17 @@ export const studentAppApi = {
     api.get<{ reviews: SimulationReview[] }>(`${sim(slug)}/reviews`).then((r) => r.reviews),
   saveReview: (slug: string, body: { stars: number; comment?: string }) => api.put<SimulationDetail>(`${sim(slug)}/review`, body),
   start: (slug: string) => api.post<SimulationDetail>(`${sim(slug)}/start`),
-  /** A file for a hand-in: a PDF or a picture. */
-  upload: (file: File) => {
+  /** A file for a task's hand-in, of a kind that task takes. */
+  upload: (file: File, slug: string, taskId: string) => {
     const form = new FormData();
     form.append('file', file);
-    return api.upload<{ url: string; name: string }>('/student-app/uploads', form);
+    const q = new URLSearchParams({ slug, task: taskId });
+    return api.upload<{ url: string; name: string }>(`/student-app/uploads?${q}`, form);
   },
   handIn: (slug: string, taskId: string, body: HandInBody) =>
     api.put<SimulationDetail>(`${sim(slug)}/tasks/${taskId}`, body),
-  answerCheck: (slug: string, taskId: string, pageId: string, answers: Answers) =>
-    api.post<SimulationDetail>(`${sim(slug)}/tasks/${taskId}/checks/${pageId}`, { answers }),
+  answerCheck: (slug: string, taskId: string, pageId: string, answers: Answers, trace?: Trace) =>
+    api.post<SimulationDetail>(`${sim(slug)}/tasks/${taskId}/checks/${pageId}`, { answers, trace }),
   /** Shows the right answers to a test; it cannot be taken again after. */
   revealCheck: (slug: string, taskId: string, pageId: string) =>
     api.post<SimulationDetail>(`${sim(slug)}/tasks/${taskId}/checks/${pageId}/reveal`),

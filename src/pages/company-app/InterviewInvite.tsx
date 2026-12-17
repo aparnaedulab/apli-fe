@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { companyInviteApi, INVITE_STATUS, roundIcon, type CompanyInvite } from '../../api/interviewInvites';
+import RoundIcon from '../../components/RoundIcon';
+import { localNow } from '../../components/InviteToInterview';
+import { companyInviteApi, INVITE_STATUS, slotText, type CompanyInvite } from '../../api/interviewInvites';
 import Frame from './Frame';
+import { useAccess } from './access';
 import { OfferButton } from './Offers';
 import './interviews.css';
+import './people.css';
 
 const msg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -21,6 +25,7 @@ const OUTCOME: Record<string, { label: string; tone: string }> = {
  * verdict on the round they are in.
  */
 export default function CompanyInterviewInvite() {
+  const { edits } = useAccess();
   const { inviteId = '' } = useParams();
   const [inv, setInv] = useState<CompanyInvite | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +86,7 @@ export default function CompanyInterviewInvite() {
             {inv.candidate.course ? ` · ${inv.candidate.course}` : ''}
           </p>
           <p className="ca-contact">
+            <Link to={`/company/students/${inv.candidate.id}`}>Their application and work →</Link>
             <a href={`mailto:${inv.candidate.email}`}>{inv.candidate.email}</a>
             {inv.candidate.phone && <span>{inv.candidate.phone}</span>}
             <span>
@@ -100,9 +106,14 @@ export default function CompanyInterviewInvite() {
         {inv.status === 'OFFERED' && (
           <div className="iv-note is-good">
             <span>
-              <b>{inv.candidate.name} cleared every round.</b> Offer them the internship when you are ready.
+              <b>{inv.candidate.name} cleared every round.</b> Make them an offer when you are ready.
             </span>
-            <OfferButton candidateId={inv.candidate.id} name={inv.candidate.name} defaultRole={inv.role} />
+            <OfferButton
+              candidateId={inv.candidate.id}
+              name={inv.candidate.name}
+              defaultRole={inv.role}
+              job={inv.application ? { applicationId: inv.application.id, title: inv.role, jobType: inv.application.jobType } : undefined}
+            />
           </div>
         )}
 
@@ -115,7 +126,7 @@ export default function CompanyInterviewInvite() {
               <li key={r.order} className={`iv-round ${current ? 'is-current' : ''} ${v ? 'is-done' : ''}`}>
                 <div className="iv-round-head">
                   <span className="iv-round-icon" aria-hidden="true">
-                    {roundIcon(r.type)}
+                    <RoundIcon type={r.type} />
                   </span>
                   <div>
                     <h2>
@@ -159,19 +170,149 @@ export default function CompanyInterviewInvite() {
                   </p>
                 )}
 
-                {current && <Verdict inv={inv} round={r} onSaved={setInv} />}
+                {(inv.status === 'PENDING' || inv.status === 'ACCEPTED') && !v && r.order >= inv.currentRoundOrder && (
+                  <When inv={inv} round={r} may={edits('interviews')} onSaved={setInv} />
+                )}
+
+                {current && edits('interviews') && <Verdict inv={inv} round={r} onSaved={setInv} />}
               </li>
             );
           })}
         </ol>
 
-        {(inv.status === 'PENDING' || inv.status === 'ACCEPTED') && (
+        {edits('interviews') && (inv.status === 'PENDING' || inv.status === 'ACCEPTED') && (
           <button type="button" className="sa-quiet" disabled={busy} onClick={() => void withdraw()}>
             {busy ? 'Withdrawing…' : 'Withdraw the invite'}
           </button>
         )}
       </div>
     </Frame>
+  );
+}
+
+/** When and where one round happens: what is set, and the form to set it. The student is told each time. */
+function When({
+  inv,
+  round: r,
+  may,
+  onSaved,
+}: {
+  inv: CompanyInvite;
+  round: CompanyInvite['process']['rounds'][number];
+  may: boolean;
+  onSaved: (i: CompanyInvite) => void;
+}) {
+  const local = (iso: string) => new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  const [open, setOpen] = useState(false);
+  const [startsAt, setStartsAt] = useState(r.slot ? local(r.slot.startsAt) : '');
+  const [isOnline, setIsOnline] = useState(r.slot?.isOnline ?? r.isOnline);
+  const [place, setPlace] = useState(r.slot?.place ?? (r.isOnline ? r.meetingLink : r.addressLine) ?? '');
+  const [note, setNote] = useState(r.slot?.note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onSaved(
+        await companyInviteApi.schedule(inv.id, {
+          roundOrder: r.order,
+          startsAt: new Date(startsAt).toISOString(),
+          isOnline: r.ownTime || isOnline,
+          place: r.ownTime ? undefined : place.trim() || undefined,
+          note: note.trim() || undefined,
+        }),
+      );
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? (err.fields?.[0]?.message ?? err.message) : 'Could not save the time.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <div className="iv-when">
+        {r.slot ? (
+          <>
+            <b>{r.ownTime ? 'Finish by' : 'When'}:</b> {slotText(r.slot.startsAt)}
+            {!r.ownTime && (
+              <span>
+                {r.slot.isOnline ? (
+                  r.slot.place ? (
+                    <a href={r.slot.place} target="_blank" rel="noreferrer">
+                      Meeting link ↗
+                    </a>
+                  ) : (
+                    'Online, no link yet'
+                  )
+                ) : (
+                  r.slot.place || 'In person, no address yet'
+                )}
+              </span>
+            )}
+            {r.slot.note && <span>{r.slot.note}</span>}
+          </>
+        ) : (
+          <span>{r.ownTime ? 'No date to finish by' : 'No date or time set'}</span>
+        )}
+        {may && (
+          <button type="button" className="sa-quiet" onClick={() => setOpen(true)}>
+            {r.slot ? 'Change' : r.ownTime ? 'Set a finish-by date' : 'Set the date and time'}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <form className="iv-when-form" onSubmit={save}>
+      <label>
+        <span>{r.ownTime ? 'Finish by' : 'Date and time'}</span>
+        <input type="datetime-local" required min={localNow()} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} autoFocus />
+      </label>
+      {!r.ownTime && (
+        <>
+          <label>
+            <span>Where</span>
+            <select
+              value={isOnline ? 'online' : 'person'}
+              onChange={(e) => {
+                setIsOnline(e.target.value === 'online');
+                setPlace('');
+              }}
+            >
+              <option value="online">Online</option>
+              <option value="person">In person</option>
+            </select>
+          </label>
+          <label className="is-wide">
+            <span>
+              {isOnline ? 'Meeting link' : 'Address'} <i>optional, add it later if you do not have it</i>
+            </span>
+            <input type={isOnline ? 'url' : 'text'} value={place} maxLength={1000} placeholder={isOnline ? 'https://' : 'Building, floor, city'} onChange={(e) => setPlace(e.target.value)} />
+          </label>
+        </>
+      )}
+      <label className="is-wide">
+        <span>
+          Note for {inv.candidate.name} <i>optional</i>
+        </span>
+        <input value={note} maxLength={500} placeholder="Who they will meet, or what to bring" onChange={(e) => setNote(e.target.value)} />
+      </label>
+      {error && <p className="sa-alert is-wide">{error}</p>}
+      <div className="is-wide cst-actions">
+        <button type="submit" className="sa-btn is-small" disabled={busy || !startsAt}>
+          {busy ? 'Saving…' : `Save and tell ${inv.candidate.name}`}
+        </button>
+        <button type="button" className="sa-quiet" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 

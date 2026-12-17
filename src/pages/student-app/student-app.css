@@ -119,6 +119,34 @@
   display: flex;
   gap: 4px;
   margin-left: 12px;
+  /* On a narrow screen the menu scrolls inside the bar, so it never widens the
+     page or pushes the account menu (and Sign out) off the screen. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sa-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sa-nav a {
+  flex: none;
+}
+
+.sa-top-in {
+  /* the bar's row must fit the screen, not the full menu's width */
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sa-top-in > * {
+  flex-shrink: 0;
+}
+
+.sa-top-in > .sa-nav {
+  flex-shrink: 1;
 }
 
 .sa-nav a {
@@ -129,6 +157,28 @@
   font-size: 14px;
   font-weight: 550;
   text-decoration: none;
+}
+
+/* Nine places to go: keep each on one line, and closer together on laptop screens. */
+.sa-nav a {
+  white-space: nowrap;
+}
+
+@media (max-width: 1440px) {
+  .sa-nav {
+    gap: 0;
+    margin-left: 6px;
+  }
+
+  .sa-nav a {
+    padding: 7px 8px;
+    font-size: 13.5px;
+  }
+
+  .sa-nav a.active::after {
+    left: 8px;
+    right: 8px;
+  }
 }
 
 .sa-nav a:hover {
@@ -7545,4 +7595,124 @@
   color: var(--sa-ink-2);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.jb-clear {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--sa-blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The one switch for sharing readiness with the college. */
+.share-readiness {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 0 20px;
+  background: var(--paper-2);
+}
+.share-readiness.is-on {
+  border-color: var(--brand);
+}
+.share-readiness label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.share-readiness input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.share-readiness-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* ---------- Tabs that do not fit wait under "More" (AppHeader more) ------- */
+
+.sa-nav.has-more {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  overflow: visible;
+}
+
+.sa-nav-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Measures without taking room: nothing it holds can widen the page. */
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.sa-more {
+  position: relative;
+  flex: none;
+}
+
+.sa-more-btn {
+  position: relative;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sa-ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sa-more-btn:hover,
+.sa-more-btn[aria-expanded='true'] {
+  color: var(--sa-ink);
+  background: var(--sa-soft);
+}
+
+.sa-more-btn.active {
+  color: var(--sa-blue);
+  font-weight: 650;
+}
+
+.sa-more-menu {
+  left: 0;
+  right: auto;
+  width: 220px;
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.sa-more-menu .sa-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sa-more-menu .sa-menu-item.active {
+  color: var(--sa-blue);
+  font-weight: 650;
+}
+
+@media (max-width: 1440px) {
+  .sa-more-btn {
+    padding: 7px 8px;
+    font-size: 13.5px;
+  }
 }

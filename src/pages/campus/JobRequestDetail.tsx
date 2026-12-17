@@ -236,8 +236,8 @@ export default function JobRequestDetail() {
                 ? j.payPeriod === 'MONTHLY'
                   ? // Quoted per month, so shown per month - converted to
                     // lakhs it reads as a number nobody wrote down.
-                    `₹${j.ctcMin ? Math.round(Number(j.ctcMin) / 12).toLocaleString('en-IN') : '?'} – ₹${
-                      j.ctcMax ? Math.round(Number(j.ctcMax) / 12).toLocaleString('en-IN') : '?'
+                    `₹${j.ctcMin ? Number(j.ctcMin).toLocaleString('en-IN') : '?'} – ₹${
+                      j.ctcMax ? Number(j.ctcMax).toLocaleString('en-IN') : '?'
                     } a month`
                   : `₹${j.ctcMin ? (Number(j.ctcMin) / 100000).toFixed(1) : '?'}L – ₹${
                       j.ctcMax ? (Number(j.ctcMax) / 100000).toFixed(1) : '?'

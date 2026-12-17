@@ -272,7 +272,7 @@ export default function CompanyFields({
             <input
               value={value.gstin}
               onChange={(e) => set('gstin')(e.target.value.toUpperCase())}
-              placeholder="27AABCT1332L1ZT"
+              placeholder="27AABCT1332L1ZE"
               maxLength={15}
               className="mono"
             />

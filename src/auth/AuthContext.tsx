@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { Access } from '../api/company';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
 import { applyTenantFavicon, applyTenantTheme } from '../lib/brand';
@@ -26,6 +27,12 @@ export interface AuthUser {
   tenantId?: string;
   /** The platform team: operations with no institution of their own. */
   isPlatform?: boolean;
+  /** Writes tests for the platform's library, and opens nothing else. */
+  isContentAuthor?: boolean;
+  /** A company account's review status. On hold, the app shows only the fix page. */
+  companyStatus?: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'ON_HOLD' | 'SUSPENDED';
+  /** What a company account may use, area by area. The server checks it again. */
+  companyAccess?: Access;
 
   /**
    * What this person may do. Sent by the server so a screen can stop
@@ -103,8 +110,10 @@ export const HOME_FOR: Record<Role, string> = {
  * Where this particular person belongs. The platform team lands on the
  * console - their job is institutions, not one institution's rows.
  */
-export function homeFor(user: Pick<AuthUser, 'role' | 'isPlatform'>): string {
-  return user.isPlatform ? '/platform' : HOME_FOR[user.role];
+export function homeFor(user: Pick<AuthUser, 'role' | 'isPlatform' | 'isContentAuthor'>): string {
+  if (user.isContentAuthor) return '/platform/tests';
+  // The super admin opens on the dashboard.
+  return user.isPlatform ? '/admin' : HOME_FOR[user.role];
 }
 
 function isSessionView(v: SessionView | AuthUser): v is SessionView {
@@ -183,6 +192,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [take],
   );
+
+  /*
+   * One university on this deployment (SPPU), so the platform team is always
+   * standing in it: no choosing, no "In SPPU" step. Tried once per sign-in.
+   */
+  const settled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.isPlatform || user.isContentAuthor || tenant || settled.current === user.id) return;
+    settled.current = user.id;
+    api
+      .get<{ tenants: { id: string; status: string }[] }>('/platform/tenants')
+      .then(({ tenants }) => {
+        const home = tenants.find((t) => t.status === 'ACTIVE') ?? tenants[0];
+        if (home) return actAs(home.id);
+      })
+      .catch(() => undefined);
+  }, [user, tenant, actAs]);
 
   const logout = useCallback(async () => {
     try {

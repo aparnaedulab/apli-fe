@@ -19,6 +19,17 @@ export interface RoundFeedback {
   notes: string | null;
 }
 
+/** When and where one student's round happens; for a round done in their own time, when to finish it by. */
+export interface Slot {
+  startsAt: string;
+  isOnline: boolean;
+  place: string | null;
+  note: string | null;
+}
+
+export const slotText = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
 interface RoundBase {
   order: number;
   name: string;
@@ -29,6 +40,9 @@ interface RoundBase {
   isOnline: boolean;
   meetingLink: string | null;
   addressLine: string | null;
+  /** Done by the student alone: a recorded interview or a simulation. */
+  ownTime: boolean;
+  slot: Slot | null;
 }
 
 /** What the company sees */
@@ -41,6 +55,8 @@ export interface CompanyInvite {
   createdAt: string;
   respondedAt: string | null;
   sentBy: string | null;
+  /** Their application for the job this is about. */
+  application: { id: string; status: string; jobId: string; jobType: string } | null;
   candidate: { id: string; name: string; email: string; phone: string | null; college: string | null; course: string | null };
   process: {
     id: string;
@@ -95,27 +111,19 @@ export const INVITE_STATUS_LABEL: Record<InviteStatus, string> = Object.fromEntr
   Object.entries(INVITE_STATUS).map(([k, v]) => [k, v.label]),
 ) as Record<InviteStatus, string>;
 
-export const ROUND_TYPE_ICONS: Record<string, string> = {
-  RESUME_SCREEN: '📄',
-  MCQ_TEST: '📝',
-  VIDEO_INTERVIEW: '🎥',
-  LIVE_INTERVIEW: '🎙️',
-  GROUP_DISCUSSION: '🗣️',
-  ASSIGNMENT: '📋',
-  WORK_SIMULATION: '💼',
-};
-export const roundIcon = (type: string) => ROUND_TYPE_ICONS[type] ?? '🧩';
 
 /* ── Company API ── */
 export const companyInviteApi = {
   list: () => api.get<{ invites: CompanyInvite[] }>('/company/interview-invites').then((r) => r.invites),
   get: (id: string) => api.get<{ invite: CompanyInvite }>(`/company/interview-invites/${id}`).then((r) => r.invite),
-  send: (data: { candidateId: string; processId: string; role: string; message?: string }) =>
+  send: (data: { candidateId: string; processId?: string; jobId?: string; role: string; message?: string; startsAt?: string }) =>
     api.post<{ invite: CompanyInvite }>('/company/interview-invites', data).then((r) => r.invite),
   feedback: (
     id: string,
     data: { roundOrder: number; outcome: 'PASSED' | 'FAILED' | 'SKIPPED'; score?: number; notes?: string },
   ) => api.post<{ invite: CompanyInvite }>(`/company/interview-invites/${id}/feedback`, data).then((r) => r.invite),
+  schedule: (id: string, data: { roundOrder: number; startsAt: string; isOnline: boolean; place?: string; note?: string }) =>
+    api.put<{ invite: CompanyInvite }>(`/company/interview-invites/${id}/schedule`, data).then((r) => r.invite),
   withdraw: (id: string) => api.post<{ ok: boolean }>(`/company/interview-invites/${id}/withdraw`),
 };
 

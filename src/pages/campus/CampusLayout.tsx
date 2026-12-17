@@ -8,7 +8,16 @@ import '../shared/Company.css';
 import ApliLogo from '../../components/ApliLogo';
 import { NAV_ICONS } from '../admin/navIcons';
 
-type Section = { to: string; label: string; end: boolean; icon: string; needs?: string; module?: string };
+type Section = {
+  to: string;
+  label: string;
+  end: boolean;
+  icon: string;
+  needs?: string;
+  module?: string;
+  /** Hidden from anyone who holds this: they have a fuller page for the same thing. */
+  unless?: string;
+};
 
 /**
  * The placement cell's portal.
@@ -20,7 +29,8 @@ type Section = { to: string; label: string; end: boolean; icon: string; needs?: 
  * recruiter portal (`.co`), so the two read as one product.
  */
 const MAIN: Section[] = [
-  { to: '/campus', label: 'Overview', end: true, icon: 'overview' },
+  { to: '/campus', label: 'Overview', end: true, icon: 'overview', needs: 'student:read' },
+  { to: '/campus/mentees', label: 'My mentees', end: false, icon: 'students', needs: 'internship:mentor', module: 'compliance.internships', unless: 'student:verify' },
   { to: '/campus/requests', label: 'Job requests', end: false, icon: 'jobs', needs: 'posting:read' },
   { to: '/campus/drives', label: 'Placement seasons', end: false, icon: 'drives', needs: 'drive:read' },
   { to: '/campus/campus-drives', label: 'Campus drives', end: false, icon: 'companies', needs: 'drive:read' },
@@ -28,6 +38,7 @@ const MAIN: Section[] = [
   { to: '/campus/batches', label: 'Batches', end: false, icon: 'batches', needs: 'batch:read' },
   { to: '/campus/offers', label: 'Offers', end: false, icon: 'applications', needs: 'application:read', module: 'trust.offerProtection' },
   { to: '/campus/reports', label: 'Reports', end: false, icon: 'audit', needs: 'report:read', module: 'compliance.reports' },
+  { to: '/campus/grievances', label: 'Grievances', end: false, icon: 'audit', needs: 'grievance:handle', module: 'compliance.grievances' },
   { to: '/campus/team', label: 'Team', end: false, icon: 'users', needs: 'team:manage' },
 ];
 
@@ -53,7 +64,8 @@ export default function CampusLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const allowed = (s: Section) => (!s.needs || can(s.needs)) && (!s.module || hasModule(s.module));
+  const allowed = (s: Section) =>
+    (!s.needs || can(s.needs)) && (!s.module || hasModule(s.module)) && !(s.unless && can(s.unless));
   const main = MAIN.filter(allowed);
   const more = MORE.filter(allowed);
 
@@ -116,7 +128,7 @@ export default function CampusLayout({ children }: { children: ReactNode }) {
 
       <main className="admin-main">
         <div className="admin-topbar">
-          <AppGuide area="campus" />
+          <AppGuide area="campus" noTour={can('internship:mentor') && !can('student:read')} />
           <NotificationBell />
         </div>
         {children}

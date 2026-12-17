@@ -12,6 +12,41 @@ export interface InternshipLog {
   summary: string;
   reviewedAt: string | null;
   reviewerNote: string | null;
+  /** Days worked that week, 0-7; null on older weeks. */
+  daysPresent: number | null;
+}
+
+export type HealthState = 'not_started' | 'on_track' | 'behind' | 'quiet' | 'ended' | 'completed' | 'closed' | 'waiting';
+
+export interface Milestone {
+  id: string;
+  title: string;
+  dueDate: string;
+  submittedAt: string | null;
+  submissionNote: string | null;
+  acceptedAt: string | null;
+  feedback: string | null;
+  state: 'open' | 'overdue' | 'submitted' | 'accepted';
+}
+
+export const EVAL_AREAS = ['punctuality', 'quality', 'initiative', 'communication', 'learning'] as const;
+export type EvalArea = (typeof EVAL_AREAS)[number];
+export const EVAL_LABELS: Record<EvalArea, string> = {
+  punctuality: 'Regular and on time',
+  quality: 'Quality of work',
+  initiative: 'Initiative',
+  communication: 'Communication',
+  learning: 'Learning and growth',
+};
+
+export interface Evaluation {
+  id: string;
+  at: string;
+  by: string;
+  /** 1.0-5.0 */
+  overall: number;
+  scores: Record<EvalArea, number>;
+  note: string;
 }
 
 export interface Internship {
@@ -39,6 +74,23 @@ export interface Internship {
   hasEnded: boolean;
   logs: InternshipLog[];
   createdAt: string;
+
+  /* the faculty mentor's side */
+  facultyMentor: { id: string; name: string; email: string } | null;
+  health: { state: HealthState; label: string; detail: string };
+  evaluationDue: boolean;
+  attendance: { days: number; weeks: number; perWeek: number | null };
+  milestones: Milestone[];
+  evaluations: Evaluation[];
+}
+
+export interface CollegeMentor {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  isMentor: boolean;
+  mentees: number;
 }
 
 export interface CollegeInternship extends Internship {
@@ -105,9 +157,11 @@ export const internshipApi = {
   editProposal: (id: string, data: ProposalInput) =>
     api.put<{ internships: Internship[] }>(`/internships/mine/${id}`, data),
   withdraw: (id: string) => api.post<{ internships: Internship[] }>(`/internships/mine/${id}/withdraw`),
-  addLog: (id: string, data: { weekOf: string; hours: number; summary: string }) =>
+  submitMilestone: (id: string, milestoneId: string, note: string) =>
+    api.post<{ internships: Internship[] }>(`/internships/mine/${id}/milestones/${milestoneId}/submit`, { note }),
+  addLog: (id: string, data: { weekOf: string; hours: number; summary: string; daysPresent?: number }) =>
     api.post<{ internships: Internship[] }>(`/internships/mine/${id}/logs`, data),
-  editLog: (id: string, logId: string, data: { hours: number; summary: string }) =>
+  editLog: (id: string, logId: string, data: { hours: number; summary: string; daysPresent?: number }) =>
     api.put<{ internships: Internship[] }>(`/internships/mine/${id}/logs/${logId}`, data),
 
   /* the placement cell */
@@ -128,6 +182,30 @@ export const internshipApi = {
     api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/complete`, { certificateUrl }),
   markAbc: (id: string, at?: string) =>
     api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/abc`, { at }),
+  mentors: () => api.get<{ mentors: CollegeMentor[] }>('/internships/college/mentors').then((r) => r.mentors),
+  /** One faculty mentor for many internships at once; null clears them. */
+  assignMentorMany: (internshipIds: string[], userId: string | null) =>
+    api.put<{ changed: number }>('/internships/college/faculty-mentor', { internshipIds, userId }),
+  assignMentor: (id: string, userId: string | null) =>
+    api.put<{ internship: CollegeInternship }>(`/internships/college/${id}/faculty-mentor`, { userId }),
+  addMilestone: (id: string, data: { title: string; dueDate: string }) =>
+    api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/milestones`, data),
+  removeMilestone: (id: string, milestoneId: string) =>
+    api.delete<{ internship: CollegeInternship }>(`/internships/college/${id}/milestones/${milestoneId}`),
+
+  /* the faculty mentor (a college login) */
+  mentees: () => api.get<{ internships: CollegeInternship[] }>('/internships/mentor').then((r) => r.internships),
+  mentee: (id: string) => api.get<{ internship: CollegeInternship }>(`/internships/mentor/${id}`).then((r) => r.internship),
+  mentorReviewLog: (id: string, logId: string, note?: string) =>
+    api.post<{ internship: CollegeInternship }>(`/internships/mentor/${id}/logs/${logId}/review`, { note }),
+  mentorAddMilestone: (id: string, data: { title: string; dueDate: string }) =>
+    api.post<{ internship: CollegeInternship }>(`/internships/mentor/${id}/milestones`, data),
+  mentorRemoveMilestone: (id: string, milestoneId: string) =>
+    api.delete<{ internship: CollegeInternship }>(`/internships/mentor/${id}/milestones/${milestoneId}`),
+  reviewMilestone: (id: string, milestoneId: string, data: { accept: boolean; feedback?: string }) =>
+    api.post<{ internship: CollegeInternship }>(`/internships/mentor/${id}/milestones/${milestoneId}/review`, data),
+  evaluate: (id: string, data: { scores: Record<EvalArea, number>; note: string }) =>
+    api.post<{ internship: CollegeInternship }>(`/internships/mentor/${id}/evaluations`, data),
 
   /* the mentor (no login) */
   reviewPreview: (token: string) =>

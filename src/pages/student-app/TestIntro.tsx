@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEFAULT_FILE_TYPES, FILE_TYPES, type FileType } from '../../api/taskPages';
 import type { StudentPage, StudentQuestion } from '../../api/taskPages';
 import { Choice, Order, Sort, Written } from './QuestionInputs';
 
@@ -317,17 +318,27 @@ function KindSlide({ kind, count }: { kind: (typeof KINDS)[number]; count: numbe
 const WAYS = {
   text: { icon: '✎', label: 'write your answer' },
   link: { icon: '🔗', label: 'paste a link anyone can open' },
-  file: { icon: '⇪', label: 'upload a PDF or picture (5 MB)' },
+  file: { icon: '⇪', label: 'upload a file' },
 } as const;
 
 /** How to hand a task in, in one line: the ways this task allows. */
-export function HandInHow({ kinds = ['text', 'link', 'file'] }: { kinds?: (keyof typeof WAYS)[] }) {
+export function HandInHow({
+  kinds = ['text', 'link', 'file'],
+  fileTypes = DEFAULT_FILE_TYPES,
+}: {
+  kinds?: (keyof typeof WAYS)[];
+  /** Which files the task takes, named on the upload chip. */
+  fileTypes?: FileType[];
+}) {
+  const files = FILE_TYPES.filter((t) => fileTypes.includes(t.key))
+    .map((t) => `${t.key === 'image' ? 'picture' : t.label} (${t.maxMb} MB)`)
+    .join(', ');
   return (
     <p className="ti-handin">
       <span>{kinds.length > 1 ? 'Hand in any one of these, or more:' : 'Hand it in this way:'}</span>
       {kinds.map((k) => (
         <span key={k} className="ti-handin-way">
-          <i aria-hidden="true">{WAYS[k].icon}</i> {WAYS[k].label}
+          <i aria-hidden="true">{WAYS[k].icon}</i> {k === 'file' ? `upload a file: ${files}` : WAYS[k].label}
         </span>
       ))}
     </p>

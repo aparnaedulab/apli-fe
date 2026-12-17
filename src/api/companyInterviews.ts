@@ -73,6 +73,8 @@ export interface InterviewProcessSummary {
   title: string;
   processType: 'HIRING' | 'INTERNSHIP';
   status: InterviewProcessStatus;
+  /** Set when it runs a job's own rounds. */
+  jobId: string | null;
   roundCount: number;
   inviteCount: number;
   updatedAt: string;
@@ -131,15 +133,6 @@ export const ROUND_TYPE_LABELS: Record<string, string> = {
   WORK_SIMULATION: 'Work simulation',
 };
 
-export const ROUND_TYPE_ICONS: Record<string, string> = {
-  RESUME_SCREEN: '📄',
-  MCQ_TEST: '📝',
-  VIDEO_INTERVIEW: '🎥',
-  LIVE_INTERVIEW: '🎙️',
-  GROUP_DISCUSSION: '🗣️',
-  ASSIGNMENT: '📋',
-  WORK_SIMULATION: '💼',
-};
 
 export const ROUND_TYPE_HINTS: Record<string, string> = {
   RESUME_SCREEN: 'Review CVs and shortlist candidates',

@@ -4,36 +4,50 @@ import { ApiError } from '../../api/client';
 import {
   dateText,
   OFFER_STATUS,
+  offerLength,
+  offerPay,
   offersApi,
   placeText,
-  stipendText,
   WORK_MODE_LABEL,
   type CompanyOffer,
+  type OfferKind,
   type WorkMode,
 } from '../../api/offers';
 import Frame from './Frame';
+import { useAccess } from './access';
+import { StudentLink } from './people';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 /**
- * "Offer an internship" for one student, opening into a short form in place.
- * Shown only beside students who have shown the company their work - the
- * server checks it again.
+ * "Make an offer" to one student - a job or an internship - opening into a
+ * short form in place. When it answers an application, the application moves
+ * to "offered" with it.
  */
 export function OfferButton({
   candidateId,
   runId,
   name,
   defaultRole,
+  job,
+  quiet,
+  onSent,
 }: {
   candidateId: string;
   runId?: string | null;
   name: string;
   defaultRole?: string;
+  /** The application it answers. */
+  job?: OfferFor;
+  /** Beside a more important button: drawn as the second choice. */
+  quiet?: boolean;
+  onSent?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  const { edits } = useAccess();
+  if (!edits('offers')) return null;
   if (sent) {
     return (
       <p className="of-sent">
@@ -47,14 +61,24 @@ export function OfferButton({
       runId={runId}
       name={name}
       defaultRole={defaultRole}
+      job={job}
       onCancel={() => setOpen(false)}
-      onSent={() => setSent(true)}
+      onSent={() => {
+        setSent(true);
+        onSent?.();
+      }}
     />
   ) : (
-    <button type="button" className="sa-btn is-small" onClick={() => setOpen(true)}>
-      Offer an internship
+    <button type="button" className={`sa-btn is-small ${quiet ? 'is-ghost' : ''}`} onClick={() => setOpen(true)}>
+      Make an offer
     </button>
   );
+}
+
+interface OfferFor {
+  applicationId: string;
+  title: string;
+  jobType: string;
 }
 
 function OfferForm({
@@ -62,6 +86,7 @@ function OfferForm({
   runId,
   name,
   defaultRole,
+  job,
   onCancel,
   onSent,
 }: {
@@ -69,10 +94,19 @@ function OfferForm({
   runId?: string | null;
   name: string;
   defaultRole?: string;
+  job?: OfferFor;
   onCancel: () => void;
   onSent: () => void;
 }) {
-  const [role, setRole] = useState(defaultRole ?? '');
+  const [kind, setKind] = useState<OfferKind>(job && job.jobType !== 'INTERNSHIP' ? 'JOB' : 'INTERNSHIP');
+  const isJob = kind === 'JOB';
+  // A contract is usually paid by the month and ends; a permanent job is neither.
+  const [byMonth, setByMonth] = useState(job?.jobType === 'CONTRACT');
+  const [ends, setEnds] = useState(job?.jobType === 'CONTRACT');
+  const [ctc, setCtc] = useState('');
+  const [fixedCtc, setFixedCtc] = useState('');
+  const [conditions, setConditions] = useState('');
+  const [role, setRole] = useState(job?.title ?? defaultRole ?? '');
   const [about, setAbout] = useState('');
   const [workMode, setWorkMode] = useState<WorkMode>('HYBRID');
   const [city, setCity] = useState('');
@@ -95,13 +129,18 @@ function OfferForm({
       await offersApi.send({
         candidateId,
         runId: runId ?? null,
+        applicationId: job?.applicationId ?? null,
+        kind,
         role,
         about,
         workMode,
         city: city || null,
-        months: Number(months),
+        months: !isJob || ends ? Number(months) : null,
         startsOn: startsOn || null,
-        stipend: paid ? Number(stipend || 0) : null,
+        stipend: (isJob ? byMonth : paid) ? Number(stipend || 0) : null,
+        ctc: isJob && !byMonth && ctc ? Number(ctc) : null,
+        fixedCtc: isJob && !byMonth && fixedCtc ? Number(fixedCtc) : null,
+        conditions: conditions.trim() || null,
         respondBy,
         noFee,
       });
@@ -118,10 +157,24 @@ function OfferForm({
 
   return (
     <form className="of-form" onSubmit={submit}>
-      <h3>Offer {name} an internship</h3>
+      <h3>Make {name} an offer</h3>
+      <fieldset className="of-modes">
+        <legend>What you are offering</legend>
+        {(
+          [
+            ['JOB', 'A job'],
+            ['INTERNSHIP', 'An internship'],
+          ] as [OfferKind, string][]
+        ).map(([k, label]) => (
+          <label key={k} className={kind === k ? 'is-on' : ''}>
+            <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <label className="of-wide">
         <span>Role</span>
-        <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Finance intern" maxLength={120} />
+        <input value={role} onChange={(e) => setRole(e.target.value)} placeholder={isJob ? 'e.g. Junior accountant' : 'e.g. Finance intern'} maxLength={120} />
         {err('role')}
       </label>
       <label className="of-wide">
@@ -149,20 +202,26 @@ function OfferForm({
         <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Pune" maxLength={80} />
         {err('city')}
       </label>
-      <label>
+      {isJob && (
+        <label className="of-check of-wide">
+          <input type="checkbox" checked={ends} onChange={(e) => setEnds(e.target.checked)} />
+          It is for a fixed time, not permanent
+        </label>
+      )}
+      {(!isJob || ends) && <label>
         <span>How long</span>
         <select value={months} onChange={(e) => setMonths(e.target.value)}>
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+          {Array.from({ length: isJob ? 36 : 12 }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>
               {n} month{n === 1 ? '' : 's'}
             </option>
           ))}
         </select>
         {err('months')}
-      </label>
+      </label>}
       <label>
         <span>
-          Starts on <i>optional</i>
+          {isJob ? 'Joining date' : <>Starts on <i>optional</i></>}
         </span>
         <input type="date" value={startsOn} min={respondBy} onChange={(e) => setStartsOn(e.target.value)} />
         {err('startsOn')}
@@ -172,7 +231,41 @@ function OfferForm({
         <input type="date" value={respondBy} min={inDays(0)} onChange={(e) => setRespondBy(e.target.value)} />
         {err('respondBy')}
       </label>
-      <div className="of-pay">
+      {isJob && (
+        <div className="of-pay is-job">
+          <label>
+            <span>Paid</span>
+            <select value={byMonth ? 'm' : 'y'} onChange={(e) => setByMonth(e.target.value === 'm')}>
+              <option value="y">By the year</option>
+              <option value="m">By the month</option>
+            </select>
+          </label>
+          {byMonth ? (
+            <label>
+              <span>Pay, ₹ a month</span>
+              <input type="number" inputMode="numeric" min={1} value={stipend} onChange={(e) => setStipend(e.target.value)} placeholder="e.g. 30000" />
+              {err('stipend')}
+              {err('ctc')}
+            </label>
+          ) : (
+            <>
+              <label>
+                <span>Total pay (CTC), ₹ a year</span>
+                <input type="number" inputMode="numeric" min={1} value={ctc} onChange={(e) => setCtc(e.target.value)} placeholder="e.g. 600000" />
+                {err('ctc')}
+              </label>
+              <label>
+                <span>
+                  Fixed part, ₹ a year <i>optional</i>
+                </span>
+                <input type="number" inputMode="numeric" min={1} value={fixedCtc} onChange={(e) => setFixedCtc(e.target.value)} placeholder="e.g. 540000" />
+                {err('fixedCtc')}
+              </label>
+            </>
+          )}
+        </div>
+      )}
+      {!isJob && <div className="of-pay">
         <label className="of-check">
           <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
           It is paid
@@ -191,12 +284,25 @@ function OfferForm({
             {err('stipend')}
           </label>
         )}
-      </div>
+      </div>}
+      <label className="of-wide">
+        <span>
+          Conditions <i>optional</i>
+        </span>
+        <textarea
+          rows={2}
+          value={conditions}
+          onChange={(e) => setConditions(e.target.value)}
+          placeholder="Anything that has to be true first, such as passing the final exams, or a probation period."
+          maxLength={1000}
+        />
+        {err('conditions')}
+      </label>
       <label className="of-check of-wide of-promise">
         <input type="checkbox" checked={noFee} onChange={(e) => setNoFee(e.target.checked)} />
         <span>
           <b>We will not charge {name} any fee</b> - for training, a deposit, a certificate or anything else - to take
-          this internship.
+          this {isJob ? 'job' : 'internship'}.
         </span>
       </label>
       {err('noFee')}
@@ -214,8 +320,9 @@ function OfferForm({
   );
 }
 
-/** Every internship the company has offered, and where each stands. */
+/** Every offer the company has made, and where each stands. */
 export function CompanyOffers() {
+  const { edits } = useAccess();
   const [offers, setOffers] = useState<CompanyOffer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -252,10 +359,10 @@ export function CompanyOffers() {
         <div className="sa-wrap">
           <p className="sa-eyebrow">Offers</p>
           <h1>
-            Internships you <span className="sa-mark">offered</span>
+            Offers you <span className="sa-mark">made</span>
           </h1>
           <p className="sa-lede">
-            Offer one from a student's work - under Students' work, Shared with you, or a simulation's analytics.
+            Make one from a student's page, or when they clear their last interview.
             {counts ? ` ${counts.waiting} waiting for an answer, ${counts.accepted} accepted.` : ''}
           </p>
         </div>
@@ -265,7 +372,7 @@ export function CompanyOffers() {
         {!offers && !error && <p className="sa-loading">Loading…</p>}
         {offers && offers.length === 0 && (
           <p className="sa-empty">
-            No offers yet. When a student shows you work you like, open their work and press Offer an internship.
+            No offers yet. Open a student you like and press Make an offer.
           </p>
         )}
         {offers && offers.length > 0 && (
@@ -278,7 +385,10 @@ export function CompanyOffers() {
                     <div>
                       <h2>{o.role}</h2>
                       <p>
-                        To <b>{o.student.name}</b>
+                        {o.kind === 'JOB' ? 'Job' : 'Internship'} for{' '}
+                        <b>
+                          <StudentLink id={o.student.id} name={o.student.name} />
+                        </b>
                         {o.student.college ? ` · ${o.student.college}` : ''}
                         {o.simulation ? ` · from their work on ${o.simulation.title}` : ''}
                       </p>
@@ -292,20 +402,18 @@ export function CompanyOffers() {
                     </div>
                     <div>
                       <dt>How long</dt>
-                      <dd>
-                        {o.months} month{o.months === 1 ? '' : 's'}
-                        {o.startsOn ? ` from ${dateText(o.startsOn)}` : ''}
-                      </dd>
+                      <dd>{offerLength(o)}</dd>
                     </div>
                     <div>
-                      <dt>Stipend</dt>
-                      <dd>{stipendText(o.stipend)}</dd>
+                      <dt>Pay</dt>
+                      <dd>{offerPay(o)}</dd>
                     </div>
                     <div>
                       <dt>{o.respondedAt ? 'Answered' : 'Reply by'}</dt>
                       <dd>{dateText(o.respondedAt ?? o.respondBy)}</dd>
                     </div>
                   </dl>
+                  {o.conditions && <p className="of-note">Conditions: {o.conditions}</p>}
                   {o.studentNote && <p className="of-note">“{o.studentNote}”</p>}
                   <p className="ca-contact">
                     <a href={`mailto:${o.student.email}`}>{o.student.email}</a>
@@ -314,7 +422,7 @@ export function CompanyOffers() {
                       Sent by {o.sentBy} on {dateText(o.createdAt)}
                     </span>
                   </p>
-                  {o.status === 'SENT' && (
+                  {o.status === 'SENT' && edits('offers') && (
                     <button type="button" className="sa-quiet" disabled={busy === o.id} onClick={() => withdraw(o.id)}>
                       {busy === o.id ? 'Withdrawing…' : 'Withdraw the offer'}
                     </button>

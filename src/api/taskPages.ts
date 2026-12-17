@@ -151,8 +151,29 @@ export type HandInKind = 'text' | 'link' | 'file';
 export const HAND_IN_KINDS: { key: HandInKind; label: string; does: string }[] = [
   { key: 'text', label: 'Written answer', does: 'They type their answer.' },
   { key: 'link', label: 'Link', does: 'A sheet, doc, slides or code they made.' },
-  { key: 'file', label: 'File upload', does: 'A PDF or a picture, up to 5 MB.' },
+  { key: 'file', label: 'File upload', does: 'A PDF, sheet, deck or other file - you choose which.' },
 ];
+/** The kinds of file a task's hand-in may take; the company picks per task. */
+export type FileType = 'pdf' | 'image' | 'excel' | 'word' | 'powerpoint' | 'video' | 'zip';
+export const DEFAULT_FILE_TYPES: FileType[] = ['pdf', 'image'];
+export const FILE_TYPES: { key: FileType; label: string; formats: string; accept: string; maxMb: number; tag: string }[] = [
+  { key: 'pdf', label: 'PDF', formats: '.pdf', accept: 'application/pdf,.pdf', maxMb: 5, tag: 'PDF' },
+  { key: 'image', label: 'Pictures', formats: 'PNG, JPG, WebP', accept: 'image/png,image/jpeg,image/webp', maxMb: 4, tag: 'IMG' },
+  { key: 'excel', label: 'Excel / CSV', formats: '.xlsx, .csv', accept: '.xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv', maxMb: 10, tag: 'XLS' },
+  { key: 'word', label: 'Word', formats: '.docx', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', maxMb: 10, tag: 'DOC' },
+  { key: 'powerpoint', label: 'PowerPoint', formats: '.pptx', accept: '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation', maxMb: 20, tag: 'PPT' },
+  { key: 'video', label: 'Video', formats: 'MP4, WebM, MOV', accept: 'video/mp4,video/webm,video/quicktime', maxMb: 50, tag: 'VID' },
+  { key: 'zip', label: 'ZIP', formats: '.zip - code or a folder of files', accept: '.zip,application/zip', maxMb: 20, tag: 'ZIP' },
+];
+/** The short tag for an uploaded file, from its address. */
+export function fileTag(url: string): string {
+  const ext = url.split('.').pop()?.toLowerCase() ?? '';
+  const byExt: Record<string, string> = { pdf: 'PDF', png: 'IMG', jpg: 'IMG', webp: 'IMG', xlsx: 'XLS', csv: 'CSV', docx: 'DOC', pptx: 'PPT', mp4: 'VID', webm: 'VID', mov: 'VID', zip: 'ZIP' };
+  return byExt[ext] ?? 'FILE';
+}
+/** Files the browser can show in a tab; the rest are saved. */
+export const opensInBrowser = (url: string) => /\.(pdf|png|jpg|webp|mp4|webm|mov)$/i.test(url);
+
 export const newSort = (): SortDraft => ({
   kind: 'sort',
   prompt: '',

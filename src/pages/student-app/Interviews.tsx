@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
+import RoundIcon from '../../components/RoundIcon';
 import {
   INVITE_STATUS,
-  roundIcon,
+  slotText,
   studentInviteApi,
   type StudentInvite,
   type StudentRound,
@@ -119,13 +120,14 @@ function InviteCard({ invite: i, onChange }: { invite: StudentInvite; onChange: 
           return (
             <li key={r.order} className={`${here ? 'is-here' : ''} ${v ? `is-${v.outcome.toLowerCase()}` : ''}`}>
               <span className="iv-step-icon" aria-hidden="true">
-                {v ? (v.outcome === 'FAILED' ? '✕' : '✓') : roundIcon(r.type)}
+                {v ? (v.outcome === 'FAILED' ? '✕' : '✓') : <RoundIcon type={r.type} />}
               </span>
               <span>
                 <b>{r.name}</b>
                 <small>
                   {r.typeLabel}
                   {r.durationMin ? ` · ${r.durationMin} min` : ''}
+                  {r.slot && !v ? ` · ${r.ownTime ? 'finish by ' : ''}${slotText(r.slot.startsAt)}` : ''}
                   {v ? ` · ${VERDICT[v.outcome]?.label ?? v.outcome}` : here ? ' · you are here' : ''}
                 </small>
               </span>
@@ -142,7 +144,7 @@ function InviteCard({ invite: i, onChange }: { invite: StudentInvite; onChange: 
           <button type="button" className="sa-btn is-ghost" disabled={busy} onClick={() => void respond('DECLINED')}>
             Decline
           </button>
-          <small className="iv-muted">Accept to see where and when each round happens.</small>
+          <small className="iv-muted">Accept to see where each round happens.</small>
         </div>
       )}
       {error && <p className="sa-alert">{error}</p>}
@@ -151,8 +153,8 @@ function InviteCard({ invite: i, onChange }: { invite: StudentInvite; onChange: 
 
       {i.status === 'OFFERED' && (
         <p className="of-next">
-          <b>You cleared every round.</b> {i.company.name} will be in touch - an internship offer shows up under{' '}
-          <Link to="/student/jobs">Jobs</Link>.
+          <b>You cleared every round.</b> {i.company.name} will be in touch. If they make you an offer, it shows up under{' '}
+          <Link to="/student/jobs?tab=offers">your offers</Link>.
         </p>
       )}
       {i.status === 'REJECTED' && (
@@ -174,11 +176,20 @@ function CurrentRound({
   round: StudentRound;
   onChange: (l: StudentInvite[]) => void;
 }) {
+  // What was set for this student wins over what the round usually says.
+  const online = r.slot?.isOnline ?? r.isOnline;
+  const place = r.slot?.place || (online ? r.meetingLink : r.addressLine);
   return (
     <section className="iv-current">
       <h3>
         Round {r.order}: {r.name}
       </h3>
+      {r.slot && (
+        <p className="iv-when">
+          <b>{r.ownTime ? 'Finish by' : 'When'}:</b> {slotText(r.slot.startsAt)}
+          {r.slot.note && <span>{r.slot.note}</span>}
+        </p>
+      )}
       {r.description && <p className="iv-desc">{r.description}</p>}
 
       {r.video ? (
@@ -195,16 +206,16 @@ function CurrentRound({
           <div>
             <dt>Where</dt>
             <dd>
-              {r.isOnline ? (
-                r.meetingLink ? (
-                  <a href={r.meetingLink} target="_blank" rel="noreferrer">
+              {online ? (
+                place ? (
+                  <a href={place} target="_blank" rel="noreferrer">
                     Join online ↗
                   </a>
                 ) : (
                   'Online - the company will send the link'
                 )
               ) : (
-                r.addressLine || 'In person - the company will tell you where'
+                place || 'In person - the company will tell you where'
               )}
             </dd>
           </div>

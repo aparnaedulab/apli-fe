@@ -1,0 +1,797 @@
+/* ── The company overview ── */
+.dbx {
+  display: grid;
+  gap: 18px;
+}
+
+.dbx > .ca-banner,
+.dbx > .sa-alert {
+  margin: 0;
+}
+
+.dbx-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.dbx-row.is-wide-left {
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+}
+
+.dbx-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--sa-line);
+  border-radius: 18px;
+  background: var(--sa-card);
+  box-shadow: 0 1px 2px rgb(13 27 62 / 0.04);
+}
+
+.dbx-card h2 {
+  margin: 0;
+  font: 700 16px/1.3 var(--sa-display);
+}
+
+.dbx-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dbx-head > :last-child:not(h2):not(.dbx-count) {
+  margin-left: auto;
+}
+
+.dbx-sub {
+  color: var(--sa-ink-3);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dbx-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sa-orange);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dbx-quiet {
+  margin: 0;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.dbx-quiet.is-foot {
+  font-size: 12.5px;
+}
+
+/* Setup, once the company is busy: one slim line under the heading. */
+.dbx-setup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.8);
+  color: var(--sa-ink);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.dbx-setup:hover {
+  border-color: var(--sa-blue);
+}
+
+.dbx-setup > .todo-go {
+  margin-left: auto;
+}
+
+.dbx-setup-meter {
+  flex: none;
+  width: 90px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+}
+
+.dbx-setup-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sa-blue);
+}
+
+/* ── Numbers ── */
+.dbx-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-tile {
+  --tone: var(--sa-blue);
+  --tone-soft: var(--sa-blue-soft);
+}
+
+.dbx-tile.is-orange {
+  --tone: var(--sa-orange);
+  --tone-soft: var(--sa-orange-soft);
+}
+
+.dbx-tile.is-violet {
+  --tone: var(--sa-violet);
+  --tone-soft: var(--sa-violet-soft);
+}
+
+.dbx-tile.is-green {
+  --tone: var(--sa-green);
+  --tone-soft: var(--sa-green-soft);
+}
+
+.dbx-tile a {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--sa-line);
+  border-top: 3px solid var(--tone);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--tone-soft) 0%, var(--sa-card) 70%);
+  color: var(--sa-ink);
+  text-decoration: none;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.dbx-tile a:hover {
+  box-shadow: var(--sa-shadow);
+  transform: translateY(-1px);
+}
+
+.dbx-tile-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.dbx-tile-label {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.dbx-tile b {
+  color: var(--tone);
+  font: 700 32px/1.05 var(--sa-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dbx-tile-hint {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+/* Eight thin bars: the last eight weeks, this week darkest. */
+.dbx-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 28px;
+}
+
+.dbx-spark i {
+  width: 5px;
+  border-radius: 2px 2px 0 0;
+  background: var(--tone);
+  opacity: 0.35;
+}
+
+.dbx-spark i:last-child {
+  opacity: 1;
+}
+
+.dbx-spark i.is-zero {
+  height: 2px !important;
+  background: var(--sa-ink-3);
+}
+
+/* ── Needs you ── */
+.dbx-todo {
+  display: grid;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-todo li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 8px;
+  border-radius: 12px;
+}
+
+.dbx-todo li + li {
+  border-top: 1px solid var(--sa-line);
+}
+
+.dbx-todo li:hover {
+  background: var(--sa-soft);
+}
+
+.dbx-av {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.dbx-av.is-orange {
+  background: var(--sa-orange-soft);
+  color: var(--sa-orange);
+}
+
+.dbx-av.is-violet {
+  background: var(--sa-violet-soft);
+  color: var(--sa-violet);
+}
+
+.dbx-av.is-green {
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+}
+
+.dbx-todo-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.dbx-todo-what .todo-kind {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.dbx-todo-what b {
+  font-size: 14.5px;
+}
+
+.dbx-todo-what > span:not(.todo-kind):not(.dbx-chips) {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-chips {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.dbx-chips a {
+  padding: 2px 9px;
+  border: 1px solid var(--sa-line);
+  border-radius: 999px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dbx-chips a:hover {
+  border-color: var(--sa-blue);
+  color: var(--sa-blue);
+}
+
+.dbx-wait {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sa-soft);
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.dbx-wait.is-late {
+  background: var(--sa-orange-soft);
+  color: #b2410f;
+}
+
+.dbx-go {
+  color: var(--sa-blue);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dbx-go:hover {
+  text-decoration: underline;
+}
+
+.dbx-more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dbx-col {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+.dbx-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+
+.dbx-empty-mark {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.dbx-empty p {
+  display: grid;
+  margin: 0;
+  font-size: 14px;
+}
+
+.dbx-empty span {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+/* ── Coming up ── */
+.dbx-agenda {
+  display: grid;
+  gap: 4px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-agenda a {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.dbx-agenda a:hover {
+  background: var(--sa-soft);
+}
+
+.dbx-agenda li.dbx-quiet {
+  padding: 4px 8px;
+}
+
+.dbx-date {
+  display: grid;
+  justify-items: center;
+  padding: 5px 0 6px;
+  border-radius: 10px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  line-height: 1.1;
+}
+
+.dbx-date small {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dbx-date b {
+  font: 700 19px/1.1 var(--sa-display);
+}
+
+.dbx-date.is-violet {
+  background: var(--sa-violet-soft);
+  color: var(--sa-violet);
+}
+
+.dbx-date.is-green {
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+}
+
+.dbx-agenda-what {
+  display: grid;
+  min-width: 0;
+}
+
+.dbx-agenda-what b {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-agenda-what span {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+/* ── Charts ── */
+.dbx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+  list-style: none;
+}
+
+.dbx-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dbx-legend b {
+  color: var(--sa-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dbx-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dbx-legend .is-plain {
+  margin-left: auto;
+}
+
+.dbx-legend.is-small {
+  font-size: 12px;
+}
+
+.dbx-chart {
+  position: relative;
+}
+
+.dbx-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.dbx-chart line {
+  stroke: var(--sa-line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.dbx-chart line.is-base {
+  stroke: #c9d1e2;
+  stroke-dasharray: none;
+}
+
+.dbx-chart text {
+  fill: var(--sa-ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dbx-chart text.is-now {
+  fill: var(--sa-ink);
+  font-weight: 700;
+}
+
+.dbx-chart rect[tabindex]:focus {
+  outline: none;
+}
+
+.dbx-hover {
+  fill: var(--sa-soft);
+}
+
+.dbx-tip {
+  position: absolute;
+  top: -6px;
+  display: grid;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--sa-ink);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.dbx-tip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dbx-tip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+
+/* One bar for every applicant, a segment per stage; the list below names each. */
+.dbx-stack {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.dbx-stack i {
+  min-width: 4px;
+}
+
+.dbx-stages {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-stages li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 40px;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 13.5px;
+}
+
+.dbx-stages li + li {
+  border-top: 1px dashed var(--sa-line);
+}
+
+.dbx-stages i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dbx-stages b {
+  font-variant-numeric: tabular-nums;
+}
+
+.dbx-stages small {
+  color: var(--sa-ink-3);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dbx-stages li.is-none {
+  color: var(--sa-ink-3);
+}
+
+/* ── Worth a look ── */
+.dbx-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-insights a {
+  --tone: var(--sa-blue);
+  --tone-soft: var(--sa-blue-soft);
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--tone-soft);
+  color: var(--sa-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.dbx-insights a:hover {
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+}
+
+.dbx-insights a.is-orange {
+  --tone: var(--sa-orange);
+  --tone-soft: var(--sa-orange-soft);
+}
+
+.dbx-insights a.is-green {
+  --tone: var(--sa-green);
+  --tone-soft: var(--sa-green-soft);
+}
+
+.dbx-insights a.is-violet {
+  --tone: var(--sa-violet);
+  --tone-soft: var(--sa-violet-soft);
+}
+
+.dbx-insights b {
+  color: var(--tone);
+  font: 700 24px/1.1 var(--sa-display);
+}
+
+/* ── Simulations at a glance ── */
+.dbx-sims {
+  display: grid;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dbx-sims a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 8px;
+  border-radius: 12px;
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.dbx-sims a:hover {
+  background: var(--sa-soft);
+}
+
+.dbx-sims-name {
+  display: grid;
+  min-width: 0;
+}
+
+.dbx-sims-name b {
+  overflow: hidden;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dbx-sims-name span {
+  color: var(--sa-ink-3);
+  font-size: 12px;
+}
+
+.dbx-sims-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.dbx-sims-bar i {
+  min-width: 3px;
+}
+
+.dbx-sims-bar i.is-empty {
+  flex: 1;
+  background: var(--sa-soft);
+}
+
+@media (max-width: 900px) {
+  .dbx-row,
+  .dbx-row.is-wide-left {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .dbx-card {
+    padding: 16px;
+  }
+
+  .dbx-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dbx-tile a {
+    padding: 12px 14px;
+  }
+
+  .dbx-tile b {
+    font-size: 26px;
+  }
+
+  .dbx-spark {
+    display: none;
+  }
+
+  .dbx-todo li {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+  }
+
+  .dbx-todo .dbx-wait {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .dbx-todo .dbx-go {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .dbx-av {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .dbx-sims a {
+    grid-template-columns: minmax(0, 1fr) 90px;
+  }
+
+  .dbx-sims a .dbx-wait {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .dbx-legend .is-plain {
+    margin-left: 0;
+  }
+
+  .dbx-setup {
+    flex-wrap: wrap;
+  }
+}

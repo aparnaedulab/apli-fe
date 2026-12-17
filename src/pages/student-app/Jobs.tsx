@@ -1,21 +1,28 @@
+import { ROLE_CATEGORIES, experienceText, roleCategoryLabel } from '../../api/roleCategories';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { studentJobsApi, type JobCard, type MyApplication } from '../../api/candidate';
 import { INVITE_STATUS, studentInviteApi, type StudentInvite } from '../../api/interviewInvites';
 import { studentAppApi } from '../../api/studentApp';
-import { dateText, OFFER_STATUS, offersApi, placeText, stipendText, type StudentOffer } from '../../api/offers';
+import { dateText, OFFER_STATUS, offerLength, offerPay, offersApi, placeText, type StudentOffer } from '../../api/offers';
 import Shell, { CompanyTile } from './Shell';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
 /** What a job pays, in a line: "₹16-19 LPA", or "₹75,000/month · 2 months". */
-export function payText(j: { jobType: string; ctcMin: string | null; ctcMax: string | null; stipend?: string | null; stipendPerMonth?: string | null; internshipMonths?: number | null }) {
+export function payText(j: { jobType: string; ctcMin: string | null; ctcMax: string | null; stipend?: string | null; stipendPerMonth?: string | null; internshipMonths?: number | null; payPeriod?: string }) {
   const lakhs = (v: string | null) => (v === null ? null : Number(v) / 100_000);
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const stipend = j.stipend ?? j.stipendPerMonth ?? null;
   if (stipend) {
     return `₹${Number(stipend).toLocaleString('en-IN')}/month${j.internshipMonths ? ` · ${j.internshipMonths} month${j.internshipMonths === 1 ? '' : 's'}` : ''}`;
+  }
+  // Written by the month, so said by the month.
+  if (j.payPeriod === 'MONTHLY') {
+    const [a, b] = [j.ctcMin, j.ctcMax].map((v) => (v ? Number(v).toLocaleString('en-IN') : null));
+    if (a && b && a !== b) return `₹${a}–${b}/month`;
+    if (a ?? b) return `₹${a ?? b}/month`;
   }
   const lo = lakhs(j.ctcMin);
   const hi = lakhs(j.ctcMax);
@@ -40,14 +47,32 @@ export const APP_STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 const daysLeft = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
-const typeLabel = (t: string) => (t === 'INTERNSHIP' ? 'Internship' : t === 'FULL_TIME' ? 'Full-time' : t.replace(/_/g, ' ').toLowerCase());
+const TYPE_LABEL: Record<string, string> = {
+  FULL_TIME: 'Full-time',
+  INTERNSHIP: 'Internship',
+  INTERNSHIP_PPO: 'Internship with PPO',
+  CONTRACT: 'Contract',
+};
+const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.replace(/_/g, ' ').toLowerCase();
+
+/** The experience filter: what the student has. A role fits when it falls inside the role's range. */
+const EXPERIENCE = [
+  { value: '', label: 'Any experience' },
+  { value: '0', label: 'Fresher roles' },
+  { value: '1', label: 'I have 1 year' },
+  { value: '2', label: 'I have 2 years' },
+  { value: '3', label: 'I have 3–4 years' },
+  { value: '5', label: 'I have 5+ years' },
+];
+const fitsExperience = (j: { minExperienceYears: number; maxExperienceYears: number | null }, have: number) =>
+  j.minExperienceYears <= have && (j.maxExperienceYears === null || j.maxExperienceYears >= have);
 
 type Tab = 'browse' | 'applications' | 'offers';
 
 /**
  * Jobs, in three places: jobs open to this student (posted to their
  * college's drives, and that they are eligible for), what they have applied
- * to and how far each has got, and internship offers made from their work.
+ * to and how far each has got, and the offers companies made them.
  */
 export default function Jobs() {
   const [params, setParams] = useSearchParams();
@@ -60,7 +85,9 @@ export default function Jobs() {
   const [error, setError] = useState<string | null>(null);
 
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState<'all' | 'FULL_TIME' | 'INTERNSHIP'>('all');
+  const [kind, setKind] = useState('');
+  const [role, setRole] = useState('');
+  const [experience, setExperience] = useState('');
   const [city, setCity] = useState('');
   const [mineOnly, setMineOnly] = useState(false);
 
@@ -88,10 +115,16 @@ export default function Jobs() {
   }, []);
 
   const all = jobs?.jobs ?? [];
+  const count = (key: (j: JobCard) => string) =>
+    all.reduce<Record<string, number>>((m, j) => ((m[key(j)] = (m[key(j)] ?? 0) + 1), m), {});
+  const types = count((j) => j.jobType);
+  const roles = count((j) => j.roleCategory);
   const cities = [...new Set(all.map((j) => j.location).filter(Boolean) as string[])].sort();
   const shown = all.filter(
     (j) =>
-      (kind === 'all' || j.jobType === kind) &&
+      (!kind || j.jobType === kind) &&
+      (!role || j.roleCategory === role) &&
+      (!experience || fitsExperience(j, Number(experience))) &&
       (!city || j.location === city) &&
       (!mineOnly || certCompanies.has(j.companyName)) &&
       (!q.trim() || `${j.title} ${j.companyName}`.toLowerCase().includes(q.trim().toLowerCase())),
@@ -119,7 +152,7 @@ export default function Jobs() {
               My applications {apps?.length ? <span>{activeApps}</span> : null}
             </button>
             <button type="button" role="tab" aria-selected={tab === 'offers'} className={tab === 'offers' ? 'is-on' : ''} onClick={() => go('offers')}>
-              Internship offers {openOffers ? <span className="is-alert">{openOffers}</span> : null}
+              Offers {openOffers ? <span className="is-alert">{openOffers}</span> : null}
             </button>
           </div>
         </div>
@@ -139,13 +172,31 @@ export default function Jobs() {
                 placeholder="Search a role or a company"
                 aria-label="Search jobs"
               />
-              <div className="jb-seg" role="radiogroup" aria-label="Kind of job">
-                {(['all', 'FULL_TIME', 'INTERNSHIP'] as const).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>
-                    {k === 'all' ? 'All' : typeLabel(k)}
-                  </button>
+              <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
+                <option value="">Any role</option>
+                {ROLE_CATEGORIES.filter((c) => roles[c.key]).map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label} ({roles[c.key]})
+                  </option>
                 ))}
-              </div>
+              </select>
+              <select value={experience} onChange={(e) => setExperience(e.target.value)} aria-label="Experience">
+                {EXPERIENCE.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+              <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Job type">
+                <option value="">Any job type</option>
+                {Object.keys(types)
+                  .sort((a, b) => typeLabel(a).localeCompare(typeLabel(b)))
+                  .map((t) => (
+                    <option key={t} value={t}>
+                      {typeLabel(t)} ({types[t]})
+                    </option>
+                  ))}
+              </select>
               <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
                 <option value="">Any city</option>
                 {cities.map((c) => (
@@ -166,6 +217,25 @@ export default function Jobs() {
                 {all.length === 0
                   ? 'No roles are open to you right now. New ones are posted to your college every week.'
                   : 'Nothing matches those filters.'}
+                {all.length > 0 && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="jb-clear"
+                      onClick={() => {
+                        setQ('');
+                        setKind('');
+                        setRole('');
+                        setExperience('');
+                        setCity('');
+                        setMineOnly(false);
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </>
+                )}
               </p>
             )}
             <ul className="jb-grid">
@@ -185,7 +255,9 @@ export default function Jobs() {
                         {st && <span className={`sa-status ${st.tone}`}>{st.label}</span>}
                       </span>
                       <span className="jb-chips">
-                        <span className={`jb-chip ${j.jobType === 'INTERNSHIP' ? 'is-intern' : ''}`}>{typeLabel(j.jobType)}</span>
+                        <span className={`jb-chip ${j.jobType.startsWith('INTERNSHIP') ? 'is-intern' : ''}`}>{typeLabel(j.jobType)}</span>
+                        <span className="jb-chip">{roleCategoryLabel(j.roleCategory)}</span>
+                        <span className="jb-chip">{experienceText(j.minExperienceYears, j.maxExperienceYears)}</span>
                         {j.location && <span className="jb-chip">{j.location}</span>}
                         {j.workMode && <span className="jb-chip">{j.workMode}</span>}
                       </span>
@@ -298,7 +370,7 @@ export default function Jobs() {
               <section className="sa-panel sa-soon">
                 <h2>No offers yet</h2>
                 <p>
-                  Companies offer internships to students whose work they have seen. Finish a simulation and share it with
+                  Companies make offers to students who applied or whose work they have seen. Finish a simulation and share it with
                   them.
                 </p>
                 <Link to="/student/simulations" className="sa-btn">
@@ -362,14 +434,11 @@ function OfferCard({ offer: o, onChange }: { offer: StudentOffer; onChange: (o: 
         </div>
         <div>
           <dt>How long</dt>
-          <dd>
-            {o.months} month{o.months === 1 ? '' : 's'}
-            {o.startsOn ? `, from ${dateText(o.startsOn)}` : ''}
-          </dd>
+          <dd>{offerLength(o)}</dd>
         </div>
         <div>
-          <dt>Stipend</dt>
-          <dd>{stipendText(o.stipend)}</dd>
+          <dt>Pay</dt>
+          <dd>{offerPay(o)}</dd>
         </div>
         <div>
           <dt>{o.respondedAt ? 'You answered' : 'Reply by'}</dt>
@@ -378,14 +447,22 @@ function OfferCard({ offer: o, onChange }: { offer: StudentOffer; onChange: (o: 
       </dl>
 
       <p className="of-about">{o.about}</p>
+      {o.conditions && (
+        <p className="of-about">
+          <b>Conditions:</b> {o.conditions}
+        </p>
+      )}
       <p className="of-fee">
-        <span aria-hidden="true">✓</span> {o.company.name} has promised you pay nothing to take this internship. If anyone
+        <span aria-hidden="true">✓</span> {o.company.name} has promised you pay nothing to take this {o.kind === 'JOB' ? 'job' : 'internship'}. If anyone
         asks you for money, do not pay - tell Apli.ai.
       </p>
 
       {o.status === 'SENT' &&
         (answering ? (
           <div className="of-answer">
+            {answering === 'accept' && o.applicationId && (
+              <p className="of-next">Accepting is final. If your college allows one offer a season, your other applications in it are closed.</p>
+            )}
             <label>
               <span>
                 {answering === 'accept' ? 'A note to the company' : 'Tell them why, if you like'} <i>optional</i>

@@ -39,18 +39,36 @@ import { CompanySimulationList } from './pages/company-app/Simulations';
 import CompanySimulationEditor from './pages/company-app/Editor';
 import CompanyAnalytics from './pages/company-app/Analytics';
 import { CompanyOffers } from './pages/company-app/Offers';
-import { CompanyReviews, CompanyShared } from './pages/company-app/Work';
+import { CompanyShared } from './pages/company-app/Work';
+import CompanyWorkDesk from './pages/company-app/WorkDesk';
 import { CompanyInterviewList, CompanyInterviewEditor } from './pages/company-app/Interviews';
 import CompanyInterviewInvite from './pages/company-app/InterviewInvite';
 import StudentInterviews from './pages/student-app/Interviews';
 import StudentCertificates from './pages/student-app/Certificates';
 import StudentJobDetail from './pages/student-app/JobDetail';
+import StudentStartTest from './pages/student-app/StartTest';
+import MockProgress from './pages/student-app/MockProgress';
+import Prepare from './pages/student-app/Prepare';
+import Practice from './pages/student-app/Practice';
+import GroupDiscussion from './pages/student-app/GroupDiscussion';
+import MockInterview from './pages/student-app/MockInterview';
+import ResumePage from './pages/student-app/Resume';
+import StudentInternships from './pages/student-app/Internships';
+import { MockTestList, MockTestPage } from './pages/student-app/MockTests';
+import { CoursePage, LearnList, LessonPage } from './pages/student-app/Learn';
+import ConsoleLearn from './pages/platform/ConsoleLearn';
+import AdminLearn from './pages/admin/Learn';
+import ConsoleTests from './pages/platform/ConsoleTests';
+import CompanyStudentPage from './pages/company-app/Student';
 import CompanyJobApplicants from './pages/company-app/JobApplicants';
-import { CompanyJobList, CompanyJobEditor } from './pages/company-app/Jobs';
+import { CompanyJobList } from './pages/company-app/JobList';
+import { CompanyJobEditor } from './pages/company-app/Jobs';
 import CompanySignup from './pages/signup/CompanySignup';
+import FixSignup from './pages/signup/FixSignup';
 import InstitutionSignup from './pages/signup/InstitutionSignup';
 import Join from './pages/signup/Join';
 import ConsoleRequests from './pages/platform/ConsoleRequests';
+import ConsoleGrievances from './pages/platform/ConsoleGrievances';
 import ConsoleData from './pages/platform/ConsoleData';
 import ConsoleDemoLogins from './pages/platform/ConsoleDemoLogins';
 import ConsoleReviews from './pages/platform/ConsoleReviews';
@@ -65,12 +83,22 @@ import JobRequestDetail from './pages/campus/JobRequestDetail';
 import CampusTeam from './pages/campus/Team';
 import CampusCounselling from './pages/campus/Counselling';
 import RequireAuth from './auth/RequireAuth';
-import SuperHome from './pages/super/SuperHome';
 import Onboarding from './pages/platform/Onboarding';
 import ConsoleCompanies from './pages/platform/ConsoleCompanies';
+import RegistrationRulesPage from './pages/platform/RegistrationRules';
 import CampusReports from './pages/campus/Reports';
 import CampusInternships from './pages/campus/Internships';
+import CampusMentees from './pages/campus/Mentees';
+import CampusGrievances from './pages/campus/Grievances';
+import StudentGrievances from './pages/student-app/Grievances';
+import CompanyGrievances from './pages/company-app/Grievances';
+import CompanyProfilePage from './pages/company-app/Profile';
+import CompanyTeam from './pages/company-app/Team';
+import AdminGrievances from './pages/admin/Grievances';
+import AuditTrail from './pages/admin/AuditTrail';
+import Mis from './pages/admin/Mis';
 import CampusReadiness from './pages/campus/Readiness';
+import AdminMockTests from './pages/admin/MockTests';
 import CampusStories from './pages/campus/Stories';
 import CampusEmployers from './pages/campus/Employers';
 import CampusDriveDay from './pages/campus/DriveDay';
@@ -107,6 +135,8 @@ export default function App() {
           ['/campus/reports', 'CAMPUS', <CampusReports key="cr" />],
           // Phase 2
           ['/campus/internships', 'CAMPUS', <CampusInternships key="ci" />],
+          ['/campus/mentees', 'CAMPUS', <CampusMentees key="cm" />],
+          ['/campus/grievances', 'CAMPUS', <CampusGrievances key="cg" />],
           ['/campus/readiness', 'CAMPUS', <CampusReadiness key="crd" />],
           ['/campus/stories', 'CAMPUS', <CampusStories key="cs" />],
           ['/campus/employers', 'CAMPUS', <CampusEmployers key="ce" />],
@@ -132,7 +162,6 @@ export default function App() {
         '/admin/drives',
         '/admin/jobs',
         '/admin/applications',
-        '/admin/audit',
         '/admin/pulse',
         '/admin/notices',
         '/admin/reports',
@@ -153,7 +182,16 @@ export default function App() {
         path="/platform"
         element={
           <RequireAuth roles={['ADMIN']} platform>
-            <SuperHome />
+            {/* The super admin's home is the dashboard. */}
+            <Navigate to="/admin" replace />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/platform/companies/registration"
+        element={
+          <RequireAuth roles={['ADMIN']} platform>
+            <RegistrationRulesPage />
           </RequireAuth>
         }
       />
@@ -162,6 +200,14 @@ export default function App() {
         element={
           <RequireAuth roles={['ADMIN']} platform>
             <ConsoleCompanies />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/platform/grievances"
+        element={
+          <RequireAuth roles={['ADMIN']} platform>
+            <ConsoleGrievances />
           </RequireAuth>
         }
       />
@@ -197,6 +243,28 @@ export default function App() {
           </RequireAuth>
         }
       />
+      {['/platform/learn', '/platform/learn/:id'].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <RequireAuth roles={['ADMIN']} platform authors>
+              <ConsoleLearn />
+            </RequireAuth>
+          }
+        />
+      ))}
+      {['/platform/tests', '/platform/tests/:id'].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <RequireAuth roles={['ADMIN']} platform authors>
+              <ConsoleTests />
+            </RequireAuth>
+          }
+        />
+      ))}
       <Route
         path="/platform/demo-logins"
         element={
@@ -297,6 +365,30 @@ export default function App() {
         element={
           <RequireAuth roles={['CAMPUS']}>
             <CampusDrives />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/mis"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <Mis />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/audit"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <AuditTrail />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/grievances"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <AdminGrievances />
           </RequireAuth>
         }
       />
@@ -405,6 +497,16 @@ export default function App() {
           </RequireAuth>
         }
       />
+      {(
+        [
+          ['/admin/mock-tests', <AdminMockTests key="amt" />],
+          ['/admin/mock-tests/:id', <AdminMockTests key="amt1" />],
+          ['/admin/learn', <AdminLearn key="aln" />],
+          ['/admin/learn/:id', <AdminLearn key="aln1" />],
+        ] as const
+      ).map(([path, page]) => (
+        <Route key={path} path={path} element={<RequireAuth roles={['ADMIN']}>{page}</RequireAuth>} />
+      ))}
       <Route
         path="/admin/settings"
         element={
@@ -491,6 +593,65 @@ export default function App() {
           </RequireAuth>
         }
       />
+      {(
+        [
+          ['/student/learn', <LearnList key="ll" />],
+          ['/student/learn/:id', <CoursePage key="lc" />],
+          ['/student/learn/:id/lessons/:lessonId', <LessonPage key="lp" />],
+        ] as const
+      ).map(([path, page]) => (
+        <Route key={path} path={path} element={<RequireAuth roles={['CANDIDATE']}>{page}</RequireAuth>} />
+      ))}
+      {(
+        [
+          ['/student/prepare', <Prepare />],
+          ['/student/practice', <Practice />],
+          ['/student/gd', <GroupDiscussion />],
+          ['/student/interview', <MockInterview />],
+          ['/student/resume', <ResumePage />],
+          ['/student/internships', <StudentInternships />],
+          ['/student/grievances', <StudentGrievances />],
+        ] as const
+      ).map(([path, page]) => (
+        <Route key={path} path={path} element={<RequireAuth roles={['CANDIDATE']}>{page}</RequireAuth>} />
+      ))}
+      {/* Soft skills now live in Learn. */}
+      <Route path="/student/soft-skills" element={<Navigate to="/student/learn" replace />} />
+      <Route
+        path="/student/mock-tests/progress"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <MockProgress />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/mock-tests"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <MockTestList />
+          </RequireAuth>
+        }
+      />
+      {['/student/mock-tests/:id', '/student/mock-tests/:id/attempts/:number'].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <RequireAuth roles={['CANDIDATE']}>
+              <MockTestPage />
+            </RequireAuth>
+          }
+        />
+      ))}
+      <Route
+        path="/student/start-test"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentStartTest />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/student/interviews"
         element={
@@ -551,11 +712,36 @@ export default function App() {
 
       {/* The company app: simulations, students' work, and work shared with them.
           Old company addresses from before the rebuild land on the overview. */}
+      {/* A company Apli.ai put on hold fixes its sign-up here, and nowhere else. */}
+      <Route
+        path="/company/signup-review"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <FixSignup />
+          </RequireAuth>
+        }
+      />
       <Route
         path="/company"
         element={
           <RequireAuth roles={['COMPANY']}>
             <CompanyOverview />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/profile"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyProfilePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/team"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyTeam />
           </RequireAuth>
         }
       />
@@ -595,7 +781,15 @@ export default function App() {
         path="/company/reviews"
         element={
           <RequireAuth roles={['COMPANY']}>
-            <CompanyReviews />
+            <CompanyWorkDesk />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/students/:candidateId"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyStudentPage />
           </RequireAuth>
         }
       />
@@ -604,6 +798,14 @@ export default function App() {
         element={
           <RequireAuth roles={['COMPANY']}>
             <CompanyShared />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/grievances"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyGrievances />
           </RequireAuth>
         }
       />

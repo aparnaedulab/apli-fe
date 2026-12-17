@@ -1,0 +1,512 @@
+/* The platform console's starting-test pages. */
+
+.ct {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 48px;
+}
+
+.ct-back {
+  justify-self: start;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.ct-panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ct-panel h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ct-form {
+  display: grid;
+  gap: 12px;
+}
+
+.ct-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.ct-row p {
+  margin: 0;
+}
+
+.ct-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.ct-field {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #4a5878;
+}
+
+.ct-grow {
+  flex: 1 1 260px;
+}
+
+.ct-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #b9c3da;
+  border-radius: 8px;
+  background: #fff;
+  color: #0d1b3e;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.ct-input:focus {
+  outline: 2px solid #2453ff;
+  outline-offset: 1px;
+}
+
+.ct-num {
+  width: 92px;
+}
+
+.ct-empty {
+  padding: 20px;
+  border: 1.5px dashed #d5dcea;
+  border-radius: 12px;
+  color: #4a5878;
+  text-align: center;
+}
+
+.ct-meta {
+  margin: 0;
+  color: #4a5878;
+  font-size: 13px;
+}
+
+.ct-ok {
+  border-color: #0f9a6d;
+  background: #e6f6ef;
+  color: #0b6b4c;
+}
+
+.ct-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-card {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #fff;
+  color: #0d1b3e;
+  text-decoration: none;
+}
+
+.ct-card:hover {
+  border-color: #2453ff;
+}
+
+.ct-pill {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef1f7;
+  color: #4a5878;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ct-pill.is-live {
+  background: #dbf4ea;
+  color: #0b6b4c;
+}
+
+.ct-live {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #f6f8fc;
+}
+
+.ct-live.is-live {
+  border-color: #9fdcc5;
+  background: #eefaf5;
+}
+
+.ct-live > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ct-live p {
+  margin: 0;
+}
+
+.ct-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-stats li {
+  display: grid;
+  min-width: 120px;
+  padding: 12px 14px;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ct-stats b {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.ct-stats span {
+  color: #4a5878;
+  font-size: 12.5px;
+}
+
+.ct-questions {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-q {
+  padding: 14px 16px;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+}
+
+.ct-q-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ct-q-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #eef1f7;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ct-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6ecff;
+  color: #2453ff;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ct-q-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.ct-q-stem {
+  margin: 10px 0 6px;
+  font-weight: 650;
+  white-space: pre-line;
+}
+
+.ct-q-options {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.ct-q-options li.is-right {
+  color: #0b6b4c;
+  font-weight: 650;
+}
+
+.ct-qform {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid #2453ff;
+  border-radius: 12px;
+  background: #f7f9ff;
+}
+
+.ct-opts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ct-opts legend {
+  margin-bottom: 6px;
+  color: #4a5878;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ct-opt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ct-opt-letter {
+  width: 18px;
+  font-weight: 700;
+}
+
+.ct-table {
+  overflow-x: auto;
+}
+
+.ct-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ct-table th,
+.ct-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e3e8f2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ct-table th {
+  background: #f6f8fc;
+}
+
+.ct-danger {
+  border-color: #f3d3d6;
+}
+
+.ct-group {
+  display: grid;
+  gap: 10px;
+}
+
+.ct-group h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.ct-group h2 small {
+  color: #8591ad;
+  font-weight: 600;
+}
+
+.ct-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ct-pill.is-wait {
+  background: #fff1d6;
+  color: #8a5300;
+}
+
+.ct-fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ct-authors {
+  margin-top: 8px;
+}
+
+.ct-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  align-self: end;
+  padding-bottom: 9px;
+}
+
+.ct-sub {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.ct-invites {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-invites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e3e8f2;
+  border-radius: 10px;
+}
+
+.ct-invites li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Learn: the course editor's lessons. */
+.cl-lessons {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cl-title {
+  font-size: 15px;
+}
+
+.cl-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed #d8deea;
+}
+
+.cl-remove {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Question type: the four kinds a simulation's quick check has. */
+.ct-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ct-kinds legend {
+  margin-bottom: 6px;
+  color: #4a5878;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ct-kind {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1.5px solid #d5dcef;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ct-kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ct-kind span {
+  color: #4a5878;
+}
+
+.ct-kind.is-on {
+  border-color: #2453ff;
+  box-shadow: 0 0 0 2px rgba(36, 83, 255, 0.15);
+}
+
+.ct-kind:focus-within {
+  outline: 2px solid #2453ff;
+  outline-offset: 2px;
+}
+
+.ct-error {
+  margin: 0;
+  color: #b42318;
+  font-weight: 650;
+}
+
+/* In a sort question, the item takes the room; its group is a short pick. */
+.ct-opt .ct-opt-group {
+  flex: 0 0 200px;
+  width: 200px;
+}
+
+/* How a test is going: the per-question table. */
+.ct-report h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+
+.ct-report tr.is-flagged td {
+  background: #fff8ec;
+}
+
+.ct-flag {
+  display: block;
+  margin-top: 4px;
+  color: #9a4b00;
+  font-size: 12px;
+  font-weight: 650;
+}

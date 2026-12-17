@@ -27,6 +27,7 @@ export const STATUS_PILL: Record<CompanyStatus, { cls: string; label: string }> 
   PENDING: { cls: 'pill-hold', label: 'Pending review' },
   VERIFIED: { cls: 'pill-pass', label: 'Verified' },
   REJECTED: { cls: 'pill-stop', label: 'Rejected' },
+  ON_HOLD: { cls: 'pill-hold', label: 'On hold' },
   SUSPENDED: { cls: 'pill-stop', label: 'Suspended' },
 };
 

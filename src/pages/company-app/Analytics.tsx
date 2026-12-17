@@ -5,6 +5,7 @@ import { companyAppApi, STATUS_LABEL, type RunStatus, type SimAnalytics } from '
 import Frame from './Frame';
 import { AnswerList } from './Work';
 import { OfferButton } from './Offers';
+import { COUNTED_FROM, daysSince, fewWentOn } from './people';
 import InviteToInterview from '../../components/InviteToInterview';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
@@ -124,6 +125,28 @@ export default function CompanyAnalytics() {
 
 /* -------------------------------------------------------------------------- */
 
+/** What is worth acting on, most pressing first. Each says the count it comes from. */
+function standsOut(d: SimAnalytics): string[] {
+  const out: string[] = [];
+  const s = d.status;
+  const waited = s.waitingSince ? daysSince(s.waitingSince) : 0;
+  if (s.toReview && waited >= 3) {
+    out.push(`${s.toReview === 1 ? 'One student has' : `${s.toReview} students are waiting for your review. The first has`} waited ${waited} days${s.toReview === 1 ? ' for your review' : ''}.`);
+  }
+  if (fewWentOn(s.opened, s.started)) out.push(`Only ${s.started} of the ${s.opened} who opened it started. They judge it by its title, summary and hours.`);
+  if (s.stoppedAt && s.stoppedAt.count >= 2) {
+    out.push(`${s.stoppedAt.count} students stopped at task ${s.stoppedAt.position}, “${s.stoppedAt.title}”. Its brief may be unclear, or it may take longer than it says.`);
+  }
+  const hard = d.tasks
+    .flatMap((t) => t.tests.filter((x) => x.takers >= 3).flatMap((x) => x.questions.map((q) => ({ ...q, task: t.position }))))
+    .filter((q) => q.firstTryRight !== null && q.firstTryRight < 50)
+    .sort((a, b) => a.firstTryRight! - b.firstTryRight!)[0];
+  if (hard) out.push(`Hardest question: “${hard.prompt}” in task ${hard.task}. ${hard.firstTryRight}% get it right on the first try.`);
+  const top = d.who.colleges.rows.filter((r) => r.label !== 'Others')[0];
+  if (top && s.started >= 5 && top.count / s.started >= 0.5 && top.count < s.started) out.push(`${top.count} of ${s.started} students are from ${top.label}.`);
+  return out.slice(0, 4);
+}
+
 function Overview({ data }: { data: SimAnalytics }) {
   const s = data.status;
   const parts = [
@@ -137,12 +160,26 @@ function Overview({ data }: { data: SimAnalytics }) {
   const peak = Math.max(1, ...data.weeks.map((w) => Math.max(w.started, w.finished)));
   const first = data.tasks[0]?.reached || 1;
 
+  const notes = standsOut(data);
+  const before = data.simulation.publishedAt !== null && data.simulation.publishedAt < COUNTED_FROM;
+
   return (
     <div className="an-grid">
+      {notes.length > 0 && (
+        <section className="sa-panel an-card an-wide">
+          <h2>What stands out</h2>
+          <ul className="ap-worth">
+            {notes.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="an-kpis">
-        <Kpi label="Started" value={s.started} />
+        <Kpi label="Opened it" value={s.opened} sub={before ? 'counted from 14 Dec 2026' : s.openedThisWeek ? `${s.openedThisWeek} new this week` : undefined} />
+        <Kpi label="Started" value={s.started} sub={s.opened && !before ? `${Math.round((s.started / s.opened) * 100)}% of those who opened it` : undefined} />
         <Kpi label="Working now" value={s.working} sub={s.stalled ? `${s.stalled} quiet ${s.stalledAfterDays}+ days` : undefined} />
-        <Kpi label="To review" value={s.toReview} to={s.toReview ? '/company/reviews' : undefined} />
+        <Kpi label="To review" value={s.toReview} to={s.toReview ? `/company/reviews?sim=${data.simulation.id}` : undefined} />
         <Kpi label="Verified" value={s.verified} sub={`${percent(s.completionRate)} of starters`} />
         <Kpi
           label="Time to finish"
@@ -518,8 +555,11 @@ function StudentRow({
               </span>
             </p>
             <div className="of-row">
-              <InviteToInterview candidateId={s.candidateId} candidateName={s.name} />
-              <OfferButton candidateId={s.candidateId} runId={s.runId} name={s.name} />
+              <Link to={`/company/students/${s.candidateId}`} className="sa-btn is-small">
+                Open their page
+              </Link>
+              <InviteToInterview candidateId={s.candidateId} candidateName={s.name} quiet />
+              <OfferButton candidateId={s.candidateId} runId={s.runId} name={s.name} quiet />
             </div>
             {s.why === 'sent-a-test' && (
               <p className="an-note">They sent you a test, so you see the tries they sent - not the rest of their work.</p>

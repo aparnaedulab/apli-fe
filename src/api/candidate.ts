@@ -69,6 +69,12 @@ export interface ResumeBuild {
   hide?: string[];
   showMarks?: boolean;
   layout?: ResumeLayout;
+  /** The line under the name, for this version - the role it is for. */
+  headline?: string;
+  /** This version's wording for an experience or project, by its id. The profile keeps its own. */
+  edits?: Record<string, { title?: string; lines?: string[] }>;
+  /** The skills this version shows, in its order. */
+  skills?: string[];
 }
 
 /** A resume a student keeps: built here, or uploaded. */
@@ -269,6 +275,10 @@ export interface JobCard {
   internshipMonths?: number | null;
   ppoCtc?: string | null;
   jobType: string;
+  /** What kind of role: always set, read from the title when the company did not choose. */
+  roleCategory: string;
+  minExperienceYears: number;
+  maxExperienceYears: number | null;
   location: string | null;
   workMode?: string | null;
   openings?: number | null;

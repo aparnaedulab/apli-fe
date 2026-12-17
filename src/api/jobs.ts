@@ -81,6 +81,9 @@ export interface JobSummary {
   title: string;
   jobType: EmploymentType;
   workMode: WorkMode | null;
+  roleCategory?: string;
+  minExperienceYears?: number;
+  maxExperienceYears?: number | null;
   location: string | null;
   openings: number | null;
   deadline: string;
@@ -90,6 +93,32 @@ export interface JobSummary {
   accepted: number;
   pending: number;
   declined: number;
+  ctcMin: string | null;
+  ctcMax: string | null;
+  payPeriod: 'YEARLY' | 'MONTHLY';
+  stipendPerMonth: string | null;
+  internshipMonths: number | null;
+  /** How many applicants stand where. Anyone who left or was turned down is in none. */
+  stages: { fresh: number; interviewing: number; offered: number; hired: number };
+  colleges: { name: string; status: 'PENDING' | 'ACCEPTED' | 'DECLINED' }[];
+  /** A draft only: what is missing before it can be published. */
+  toFinish: string[];
+  /** Students who opened it, each counted once, and how many of them first did this week. */
+  opened: number;
+  openedThisWeek: number;
+  /** When the new applicant who has waited longest applied. */
+  waitingSince: string | null;
+}
+
+/** Who one job could reach, who opened it and who applied. Counts only. */
+export interface JobPulse {
+  qualify: number | null;
+  narrowest: Reach['narrowest'];
+  opened: number;
+  openedThisWeek: number;
+  applied: number;
+  topCollege: { name: string; count: number } | null;
+  scarceSkill: { name: string; count: number } | null;
 }
 
 export interface Round {
@@ -241,6 +270,10 @@ export interface JobDetail {
   responsibilities: string | null;
   jobType: EmploymentType;
   workMode: WorkMode | null;
+  /** Null on a role posted before it could be chosen. */
+  roleCategory?: string | null;
+  minExperienceYears?: number;
+  maxExperienceYears?: number | null;
   location: string | null;
   /** Where exactly, for a role with one office rather than only a city. */
   addressLine: string | null;
@@ -341,6 +374,7 @@ export interface JobDetail {
   company: { name: string };
 
   rounds: Round[];
+  publishedAt: string | null;
   /** Derived from the rounds, never stored beside them. */
   roundCount: number;
   postings: Posting[];
@@ -375,6 +409,8 @@ export interface Drive {
   collegeCity: string | null;
   collegeState: string | null;
   naacGrade: string | null;
+  /** One of the university's own departments or sub-centres, not an affiliated college. */
+  universityUnit?: boolean;
   courses: string[];
   studentCount: number;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | null;
@@ -393,6 +429,7 @@ export interface CollegeWaiting {
   name: string;
   code: string;
   where: string;
+  universityUnit?: boolean;
 }
 
 /** One drive this role goes to, and optionally only part of it. */
@@ -420,6 +457,7 @@ export const jobApi = {
 
   /** Who the role reaches as written - the answer to "will anybody see this". */
   reach: (id: string) => api.get<Reach>(`/company/jobs/${id}/reach`),
+  pulse: (id: string) => api.get<JobPulse>(`/company/jobs/${id}/pulse`),
 
   /** The courses, branches, years and skills the eligibility step offers. */
   meta: () => api.get<JobMeta>('/company/jobs/meta'),
@@ -452,6 +490,12 @@ export const jobApi = {
     api.put<{ targets: number }>(`/company/jobs/${id}/targets`, { targets }),
 
   publish: (id: string) => api.post<{ job: JobDetail }>(`/company/jobs/${id}/publish`),
+
+  /** Later only; the colleges that have the job are told. */
+  extend: (id: string, deadline: string) => api.put<{ deadline: string }>(`/company/jobs/${id}/deadline`, { deadline }),
+
+  /** A new draft saying what this job says. */
+  copy: (id: string) => api.post<{ job: { id: string } }>(`/company/jobs/${id}/copy`).then((r) => r.job),
 
   close: (id: string) => api.post<{ job: JobDetail }>(`/company/jobs/${id}/close`),
 

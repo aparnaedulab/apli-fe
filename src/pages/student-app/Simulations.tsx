@@ -1,3 +1,6 @@
+import MediaGallery from '../../components/media/MediaGallery';
+import FileLink from '../../components/media/FileLink';
+import { DEFAULT_FILE_TYPES, FILE_TYPES, fileTag, opensInBrowser, type FileType } from '../../api/taskPages';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -244,6 +247,7 @@ export function StudentSimulationDetail() {
                       </div>
                     </>
                   )}
+                  {s.media?.length > 0 && <MediaGallery items={s.media} title="A look inside" />}
                   {s.skills.length > 0 && (
                     <>
                       <h2>Skills you will practise</h2>
@@ -373,6 +377,7 @@ export function StudentSimulationDetail() {
                                 </div>
                               )}
                               <p className="sa-pt-brief">{t.brief}</p>
+                              <MediaGallery items={t.media ?? []} compact />
                               {t.steps.length > 0 && (
                                 <div className="sa-pt-steps">
                                   <h4>What you will do</h4>
@@ -399,9 +404,7 @@ export function StudentSimulationDetail() {
                                     </a>
                                   )}
                                   {t.handedIn.fileUrl && (
-                                    <a href={t.handedIn.fileUrl} target="_blank" rel="noreferrer" className="sa-link is-small">
-                                      File: {t.handedIn.fileName ?? 'attached'} ↗
-                                    </a>
+                                    <FileLink url={t.handedIn.fileUrl} name={t.handedIn.fileName} className="sa-link is-small" />
                                   )}
                                   {canEdit && (
                                     <button type="button" className="sa-quiet" onClick={() => setEditing(t.id)}>
@@ -748,8 +751,14 @@ export function HandIn({
   onSubmit,
   onCancel,
   kinds = ['text', 'link', 'file'],
+  fileTypes = DEFAULT_FILE_TYPES,
+  upload,
   draftKey,
 }: {
+  /** Which files the task takes; PDF and pictures when not said. */
+  fileTypes?: FileType[];
+  /** Sends a picked file for this task; the server checks it is one of fileTypes. */
+  upload: (file: File) => Promise<{ url: string; name: string }>;
   /** The ways the company allows; all three when not said. */
   kinds?: ('text' | 'link' | 'file')[];
   /**
@@ -792,16 +801,21 @@ export function HandIn({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const empty = !answer.trim() && !link.trim() && !file;
 
+  const allowed = FILE_TYPES.filter((t) => fileTypes.includes(t.key));
+  const maxMb = Math.max(...allowed.map((t) => t.maxMb));
+  const accept = allowed.map((t) => t.accept).join(',');
+  const takes = allowed.map((t) => `${t.key === 'image' ? 'picture' : t.label} up to ${t.maxMb} MB`).join(', ');
+
   async function pick(f: File | undefined) {
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) {
-      setUploadError('Keep the file under 5 MB.');
+    if (f.size > maxMb * 1024 * 1024) {
+      setUploadError(`Keep the file under ${maxMb} MB.`);
       return;
     }
     setUploading(true);
     setUploadError(null);
     try {
-      setFile(await studentAppApi.upload(f));
+      setFile(await upload(f));
     } catch (e) {
       setUploadError(e instanceof ApiError ? e.message : 'Could not upload that file.');
     } finally {
@@ -854,14 +868,18 @@ export function HandIn({
         {kinds.includes('file') && (
         <div className="sa-upload">
           <span>
-            Upload a file <i>{kinds.length > 1 ? 'optional - ' : ''}PDF or picture, up to 5 MB</i>
+            Upload a file{' '}
+            <i>
+              {kinds.length > 1 ? 'optional - ' : ''}
+              {takes}
+            </i>
           </span>
           {file ? (
             <span className="sa-file">
               <span className="sa-file-icon" aria-hidden="true">
-                {/\.pdf$/i.test(file.url) ? 'PDF' : 'IMG'}
+                {fileTag(file.url)}
               </span>
-              <a href={file.url} target="_blank" rel="noreferrer">
+              <a href={file.url} target="_blank" rel="noreferrer" download={opensInBrowser(file.url) ? undefined : file.name}>
                 {file.name}
               </a>
               <button type="button" onClick={() => setFile(null)} aria-label="Remove the file">
@@ -872,9 +890,12 @@ export function HandIn({
             <label className={`sa-drop ${uploading ? 'is-busy' : ''}`}>
               <input
                 type="file"
-                accept="application/pdf,image/png,image/jpeg,image/webp"
+                accept={accept}
                 hidden
-                onChange={(e) => pick(e.target.files?.[0])}
+                onChange={(e) => {
+                  void pick(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
               {uploading ? 'Uploading…' : 'Choose a file'}
             </label>

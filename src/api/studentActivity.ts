@@ -102,7 +102,10 @@ export interface StudentDetail {
     company: string;
     role: string;
     status: OfferStatus;
-    months: number;
+    kind: 'INTERNSHIP' | 'JOB';
+    months: number | null;
+    ctc: number | null;
+    startsOn: string | null;
     stipend: number | null;
     workMode: string;
     respondBy: string;
@@ -166,9 +169,11 @@ export interface OfferRow {
   status: OfferStatus;
   workMode: string;
   city: string | null;
-  months: number;
-  stipend: number | null;
+  kind: 'INTERNSHIP' | 'JOB';
+  months: number | null;
+  ctc: number | null;
   startsOn: string | null;
+  stipend: number | null;
   respondBy: string;
   respondedAt: string | null;
   sentAt: string;
@@ -237,3 +242,61 @@ export const LEVEL_LABEL: Record<SimulationRow['level'], string> = {
 
 export const options = <K extends string>(labels: Record<K, [string, Tone]>) =>
   (Object.keys(labels) as K[]).map((k) => ({ value: k, label: labels[k][0] }));
+
+/** GET /admin/dashboard: what the admin dashboard opens on. */
+export interface AdminDashboard {
+  generatedAt: string;
+  todo: { companiesToVerify: number; simulationsToCheck: number; workToReview: number; partnerRequests: number; grievancesOverdue: number };
+  students: { total: number; signedIn: number; active7: number; new30: number; verified: number };
+  colleges: { total: number; withStudents: number };
+  companies: { total: number; verified: number; pending: number; onHold: number; rejected: number; suspended: number; new30: number };
+  simulations: {
+    live: number;
+    draft: number;
+    toCheck: number;
+    changesAsked: number;
+    runs: number;
+    inProgress: number;
+    inReview: number;
+    certificates: number;
+    left: number;
+    popular: { id: string; title: string; company: string; started: number; completed: number }[];
+  };
+  hiring: {
+    jobsOpen: number;
+    applications: number;
+    funnel: { applied: number; shortlisted: number; offered: number; accepted: number };
+    internshipOffers: number;
+    internshipAccepted: number;
+  };
+  learning: { testsCompleted: number; lessonsCompleted: number };
+  support: { grievancesOpen: number; grievancesOverdue: number };
+  staffActive7: { university: number; college: number; company: number };
+  trend: { weeks: string[]; signups: number[]; simulationsStarted: number[]; certificates: number[]; applications: number[] };
+  collegeRows: {
+    id: string;
+    name: string;
+    fullName: string;
+    students: number;
+    signedIn: number;
+    simulationsStarted: number;
+    certificates: number;
+    applications: number;
+    placed: number;
+  }[];
+}
+
+/** The latest entries of the audit trail, for "what changed lately". */
+export interface AuditEntry {
+  id: string;
+  at: string;
+  kind: string;
+  what: string;
+  actor: string | null;
+  ok: boolean;
+}
+
+export const adminDashboardApi = {
+  get: () => api.get<AdminDashboard>('/admin/dashboard'),
+  recentChanges: () => api.get<{ entries: AuditEntry[] }>('/audit?page=1'),
+};

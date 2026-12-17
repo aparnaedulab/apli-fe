@@ -8,12 +8,19 @@ import {
   type CompanySim,
   type SimInput,
   type SimLevel,
+  type MediaItem,
   type TaskDraft,
+  SIMULATION_MEDIA_MAX,
+  TASK_MEDIA_MAX,
 } from '../../api/companyApp';
+import MediaEditor from '../../components/media/MediaEditor';
+import MediaGallery from '../../components/media/MediaGallery';
 import { Cover, toneOf } from '../student-app/Shell';
 import Frame from './Frame';
+import { useAccess } from './access';
+import SimRead from './SimRead';
 import PagesEditor, { pageGaps } from './PagesEditor';
-import { HAND_IN_KINDS, type HandInKind } from '../../api/taskPages';
+import { DEFAULT_FILE_TYPES, FILE_TYPES, HAND_IN_KINDS, type FileType, type HandInKind } from '../../api/taskPages';
 
 const LEVELS: { key: SimLevel; label: string }[] = [
   { key: 'BEGINNER', label: 'Beginner' },
@@ -30,6 +37,8 @@ const EMPTY_TASK: TaskDraft = {
   steps: [],
   pages: [],
   handInKinds: ['text', 'link', 'file'],
+  media: [],
+  fileTypes: DEFAULT_FILE_TYPES,
   minutes: 45,
 };
 
@@ -85,11 +94,12 @@ export default function CompanySimulationEditor() {
   const [about, setAbout] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [media, setMedia] = useState<MediaItem[]>([]);
   const [field, setField] = useState('');
   const [level, setLevel] = useState<SimLevel>('BEGINNER');
   const [hours, setHours] = useState(4);
   const [skills, setSkills] = useState<string[]>([]);
-  const [tasks, setTasks] = useState<TaskDraft[]>([{ ...EMPTY_TASK }, { ...EMPTY_TASK }]);
+  const [tasks, setTasks] = useState<TaskDraft[]>([{ ...EMPTY_TASK }]);
 
   /** What was last saved, to tell "unsaved changes" from "all saved". */
   const savedSnapshot = useRef<string>('');
@@ -101,6 +111,7 @@ export default function CompanySimulationEditor() {
     setAbout(s.about ?? '');
     setCoverUrl(s.coverUrl ?? '');
     setVideoUrl(s.videoUrl ?? '');
+    setMedia(s.media ?? []);
     setField(s.field);
     setLevel(s.level);
     setHours(s.hours);
@@ -113,11 +124,13 @@ export default function CompanySimulationEditor() {
       steps: x.steps,
       pages: x.pages,
       handInKinds: x.handInKinds,
+      media: x.media ?? [],
+      fileTypes: x.fileTypes?.length ? x.fileTypes : DEFAULT_FILE_TYPES,
       minutes: x.minutes,
     }));
     setTasks(t);
     savedSnapshot.current = JSON.stringify(
-      shape(s.title, s.summary, s.about ?? '', s.coverUrl ?? '', s.videoUrl ?? '', s.field, s.level, s.hours, s.skills, t),
+      shape(s.title, s.summary, s.about ?? '', s.coverUrl ?? '', s.videoUrl ?? '', s.media ?? [], s.field, s.level, s.hours, s.skills, t),
     );
   }
 
@@ -138,8 +151,10 @@ export default function CompanySimulationEditor() {
     }
   }, [id]);
 
-  const editable = isNew || Boolean(sim?.editable);
-  const body = shape(title, summary, about, coverUrl, videoUrl, field, level, hours, skills, tasks);
+  const { sees, edits } = useAccess();
+  const may = edits('simulations');
+  const editable = may && (isNew || Boolean(sim?.editable));
+  const body = shape(title, summary, about, coverUrl, videoUrl, media, field, level, hours, skills, tasks);
   const dirty = JSON.stringify(body) !== savedSnapshot.current;
 
   // Leaving with unsaved work asks first.
@@ -160,7 +175,7 @@ export default function CompanySimulationEditor() {
       { ok: title.trim().length >= 5, label: 'A title of a few words', at: 'overview' },
       { ok: summary.trim().length >= 40, label: 'What the student will do, in two or three sentences', at: 'overview' },
       { ok: Boolean(field), label: 'The field it belongs to', at: 'overview' },
-      { ok: tasks.length >= 2, label: 'At least two tasks', at: tasks.length },
+      { ok: tasks.length >= 1, label: 'At least one task', at: tasks.length },
       ...tasks.map((t, i) => {
         const gaps = taskGaps(t);
         return {
@@ -287,7 +302,8 @@ export default function CompanySimulationEditor() {
 
   const err = (path: string) => errors[path];
   const taskHasServerError = (i: number) => Object.keys(errors).some((k) => k.startsWith(`tasks.${i}.`));
-  const overviewHasServerError = ['title', 'summary', 'about', 'field', 'hours', 'skills', 'coverUrl', 'videoUrl'].some((k) => errors[k]);
+  const overviewHasServerError =
+    ['title', 'summary', 'about', 'field', 'hours', 'skills', 'coverUrl', 'videoUrl'].some((k) => errors[k]) || Boolean(firstUnder(errors, 'media'));
 
 
   return (
@@ -323,19 +339,23 @@ export default function CompanySimulationEditor() {
                 </button>
               </>
             )}
-            {sim?.status === 'SUBMITTED' && (
+            {may && sim?.status === 'SUBMITTED' && (
               <button type="button" className="sa-btn is-ghost" onClick={() => act('withdraw')} disabled={busy !== null}>
                 Withdraw to edit
               </button>
             )}
             {sim?.status === 'LIVE' && (
               <>
-                <Link to="/company/reviews" className="sa-btn is-ghost">
-                  Students&apos; work
-                </Link>
-                <button type="button" className="sa-quiet" onClick={() => act('retire')} disabled={busy !== null}>
-                  Retire
-                </button>
+                {sees('work') && (
+                  <Link to="/company/reviews" className="sa-btn is-ghost">
+                    Students&apos; work
+                  </Link>
+                )}
+                {may && (
+                  <button type="button" className="sa-quiet" onClick={() => act('retire')} disabled={busy !== null}>
+                    Retire
+                  </button>
+                )}
               </>
             )}
           </div>
@@ -351,7 +371,7 @@ export default function CompanySimulationEditor() {
             <span>Make the changes, then send it again.</span>
           </blockquote>
         )}
-        {sim && !editable && (
+        {sim && !sim.editable && (
           <p className="ce-locked">
             {sim.status === 'SUBMITTED'
               ? 'Apli.ai is checking this. Withdraw it to make changes.'
@@ -362,7 +382,8 @@ export default function CompanySimulationEditor() {
         )}
         {!isNew && !sim && !error && <p className="sa-loading">Loading…</p>}
 
-        {(isNew || sim) && (
+        {sim && !editable && <SimRead sim={sim} analytics={sees('work') || may} />}
+        {(isNew || (sim && editable)) && (
           <div className="ce-grid">
             {/* Outline. */}
             <nav className="ce-rail" aria-label="Outline">
@@ -471,7 +492,7 @@ export default function CompanySimulationEditor() {
                     </Field>
                   </Part>
 
-                  <Part title="Picture and video" hint="Both optional, both make it feel real.">
+                  <Part title="Cover and intro video" hint="Both optional, both make it feel real.">
                     <div className="ce-row">
                       <div className="ce-field">
                         <span className="ce-label">
@@ -509,6 +530,21 @@ export default function CompanySimulationEditor() {
                         />
                       </Field>
                     </div>
+                  </Part>
+
+                  <Part
+                    title="More pictures and videos"
+                    hint="Optional. The office, the team, the tools, a walk-through - shown on the simulation's page, in this order."
+                  >
+                    <MediaEditor
+                      items={media}
+                      onChange={setMedia}
+                      max={SIMULATION_MEDIA_MAX}
+                      editable={editable}
+                      captionLabel="Caption"
+                      captionPlaceholder="Optional: what this shows"
+                      error={firstUnder(errors, 'media')}
+                    />
                   </Part>
 
                   <div className="ce-next">
@@ -621,6 +657,14 @@ export default function CompanySimulationEditor() {
   );
 }
 
+/** Captions trimmed; an empty one is left out. */
+const tidy = (items: MediaItem[]): MediaItem[] =>
+  items.map((m) => ({ kind: m.kind, url: m.url, ...(m.caption?.trim() ? { caption: m.caption.trim() } : {}) }));
+
+/** The first server error under a path, for a list whose items have their own paths. */
+const firstUnder = (errors: Record<string, string>, prefix: string) =>
+  Object.entries(errors).find(([k]) => k === prefix || k.startsWith(`${prefix}.`))?.[1];
+
 /** The body sent to the server, from the editor's fields. */
 function shape(
   title: string,
@@ -628,6 +672,7 @@ function shape(
   about: string,
   coverUrl: string,
   videoUrl: string,
+  media: MediaItem[],
   field: string,
   level: SimLevel,
   hours: number,
@@ -640,6 +685,7 @@ function shape(
     about: about.trim() || null,
     coverUrl: coverUrl || null,
     videoUrl: videoUrl.trim() || null,
+    media: tidy(media),
     field,
     level,
     hours: Number(hours),
@@ -652,6 +698,8 @@ function shape(
       steps: t.steps.map((l) => l.trim()).filter(Boolean),
       pages: t.pages,
       handInKinds: t.handInKinds,
+      media: tidy(t.media ?? []),
+      fileTypes: t.fileTypes,
       minutes: Number(t.minutes),
     })),
   };
@@ -770,6 +818,53 @@ function TaskPart({
           {!t.handInKinds.length && <em className="ce-error">Allow at least one way to hand it in.</em>}
           {e('handInKinds') && <em className="ce-error">{e('handInKinds')}</em>}
         </div>
+        {t.handInKinds.includes('file') && (
+          <div className="ce-field">
+            <span className="ce-label">
+              Files they may upload <i>pick one or more</i>
+            </span>
+            <div className="ce-filetypes" role="group" aria-label="Files they may upload">
+              {FILE_TYPES.map((f) => {
+                const on = t.fileTypes.includes(f.key);
+                const last = on && t.fileTypes.length === 1;
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    aria-pressed={on}
+                    className={on ? 'is-on' : ''}
+                    disabled={!editable || last}
+                    title={last ? 'Keep at least one kind of file' : undefined}
+                    onClick={() =>
+                      onChange({
+                        fileTypes: FILE_TYPES.map((x) => x.key).filter((k): k is FileType =>
+                          k === f.key ? !on : t.fileTypes.includes(k),
+                        ),
+                      })
+                    }
+                  >
+                    <span className="ce-check" aria-hidden="true">
+                      {on ? '✓' : ''}
+                    </span>
+                    <span>
+                      <b>{f.label}</b>
+                      <i>
+                        {f.formats} · up to {f.maxMb} MB
+                      </i>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {t.fileTypes.some((k) => k === 'excel' || k === 'word' || k === 'powerpoint' || k === 'zip') && (
+              <p className="ce-ft-note">
+                Spreadsheets, Word, PowerPoint and ZIP files are downloaded by whoever reviews the work - they are not opened in the browser.
+                Files with macros and old formats (.xls, .doc, .ppt) are refused.
+                {t.fileTypes.includes('zip') && ' A ZIP can hold anything: ask for it only when the work really is many files, like code.'}
+              </p>
+            )}
+          </div>
+        )}
         <div className="ce-row">
           <Field label="What to hand in" optional error={e('handIn')}>
             <input
@@ -782,6 +877,20 @@ function TaskPart({
             <input type="number" min={10} max={480} value={t.minutes} onChange={(ev) => onChange({ minutes: Number(ev.target.value) })} />
           </Field>
         </div>
+      </Part>
+      <Part
+        title="Explain this task with a video"
+        hint="Optional. Record yourself walking through the task, or show the tool and the material. Add a short explanation beside each one; students see them right under the brief."
+      >
+        <MediaEditor
+          items={t.media ?? []}
+          onChange={(m) => onChange({ media: m })}
+          max={TASK_MEDIA_MAX}
+          editable={editable}
+          captionLabel="Explanation"
+          captionPlaceholder="What this video or picture shows, and what to look out for in this task."
+          error={firstUnder(errors, `tasks.${index}.media`)}
+        />
       </Part>
       <Part
         title="Pages and tests before the hand-in"
@@ -877,6 +986,7 @@ function TaskPreview({ index, task: t }: { index: number; task: TaskDraft }) {
             </div>
           )}
           <p className="sa-pt-brief">{t.brief.trim() || 'The brief appears here.'}</p>
+          <MediaGallery items={t.media ?? []} compact />
           {steps.length > 0 && (
             <div className="sa-pt-steps">
               <h4>What you will do</h4>

@@ -604,6 +604,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 14px;
+  align-items: start;
 }
 
 .su-password {
@@ -1635,4 +1636,101 @@
 .su-interests button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.su-note-dashed {
+  border: 1.5px dashed currentColor;
+  background: transparent;
+  opacity: 0.8;
+}
+
+.su-yesno {
+  display: flex;
+  gap: 18px;
+  padding: 6px 0;
+}
+
+.su-yesno label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* Fix your sign-up: a company Apli.ai put on hold. */
+.fx-message {
+  margin: 4px 0 22px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #f0c987;
+  border-left: 4px solid #b4610d;
+  background: #fff8ec;
+}
+
+.fx-from {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8a4a08;
+}
+
+.fx-text {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.fx-h {
+  margin: 26px 0 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e3e8f0;
+  font-size: 15px;
+}
+
+.fx-history {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+
+.fx-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.fx-history ol {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.fx-history li + li {
+  margin-top: 8px;
+}
+
+.fx-history p {
+  margin: 2px 0 0;
+}
+
+.fx-side ol {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--su-on-night);
+}
+
+.fx-hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: #6b4a1e;
+}
+
+.su .link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

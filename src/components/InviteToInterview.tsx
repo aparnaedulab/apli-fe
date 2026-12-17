@@ -1,3 +1,4 @@
+import { useAccess } from '../pages/company-app/access';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { companyInviteApi } from '../api/interviewInvites';
@@ -9,21 +10,34 @@ interface Props {
   candidateName: string;
   /** Optional: pre-fill role name from simulation/job context */
   defaultRole?: string;
-  /** Optional: the process to pick first, by its title - a job's own process. */
-  defaultProcessTitle?: string;
+  /** The job they applied for: its own rounds are offered first. */
+  job?: { id: string; title: string };
+  /** Beside a more important button: drawn as the second choice. */
+  quiet?: boolean;
   /** Called once the invite has gone, e.g. to shortlist the application too. */
   onSent?: () => void;
 }
+
+/** Stands for "the job's own rounds" in the list. */
+const JOB = 'job';
+
+/** Now, as a date-and-time box wants it. */
+export const localNow = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 const msg = (e: unknown, fb: string) => (e instanceof ApiError ? e.message : fb);
 
 /**
  * Drop-in button that opens an inline form to invite a student to an
- * interview process. Used on "Shared with you" and "Students' work" pages.
+ * interview: the rounds of the job they applied for, or one of the company's
+ * own processes.
  */
-export default function InviteToInterview({ candidateId, candidateName, defaultRole, defaultProcessTitle, onSent }: Props) {
+export default function InviteToInterview({ candidateId, candidateName, defaultRole, job, quiet, onSent }: Props) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  const { edits } = useAccess();
+
+  // Inviting is part of running interviews, or of working a job's applicants.
+  if (!edits('interviews') && !edits('jobs')) return null;
 
   if (sent) {
     return (
@@ -38,7 +52,7 @@ export default function InviteToInterview({ candidateId, candidateName, defaultR
       candidateId={candidateId}
       candidateName={candidateName}
       defaultRole={defaultRole}
-      defaultProcessTitle={defaultProcessTitle}
+      job={job}
       onCancel={() => setOpen(false)}
       onSent={() => {
         setSent(true);
@@ -46,7 +60,7 @@ export default function InviteToInterview({ candidateId, candidateName, defaultR
       }}
     />
   ) : (
-    <button type="button" className="sa-btn is-small" onClick={() => setOpen(true)}>
+    <button type="button" className={`sa-btn is-small ${quiet ? 'is-ghost' : ''}`} onClick={() => setOpen(true)}>
       Invite to interview
     </button>
   );
@@ -56,20 +70,21 @@ function InviteForm({
   candidateId,
   candidateName,
   defaultRole,
-  defaultProcessTitle,
+  job,
   onCancel,
   onSent,
 }: {
   candidateId: string;
   candidateName: string;
   defaultRole?: string;
-  defaultProcessTitle?: string;
+  job?: Props['job'];
   onCancel: () => void;
   onSent: () => void;
 }) {
   const [processes, setProcesses] = useState<InterviewProcessSummary[] | null>(null);
-  const [processId, setProcessId] = useState('');
-  const [role, setRole] = useState(defaultRole ?? '');
+  const [processId, setProcessId] = useState(job ? JOB : '');
+  const [role, setRole] = useState(job?.title ?? defaultRole ?? '');
+  const [startsAt, setStartsAt] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,14 +93,15 @@ function InviteForm({
     interviewProcessApi
       .list()
       .then((ps) => {
-        const active = ps.filter((p) => p.status !== 'ARCHIVED' && p.roundCount > 0);
+        const active = ps.filter(
+          // The job's own rounds are already the first choice.
+          (p) => p.status !== 'ARCHIVED' && p.roundCount > 0 && (!job || (p.jobId !== job.id && p.title !== job.title)),
+        );
         setProcesses(active);
-        const preferred = defaultProcessTitle ? active.find((p) => p.title === defaultProcessTitle) : undefined;
-        if (preferred) setProcessId(preferred.id);
-        else if (active.length === 1) setProcessId(active[0]!.id);
+        if (!job && active.length === 1) setProcessId(active[0]!.id);
       })
       .catch(() => setProcesses([]));
-  }, [defaultProcessTitle]);
+  }, [job?.id, job?.title]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -96,7 +112,8 @@ function InviteForm({
     try {
       await companyInviteApi.send({
         candidateId,
-        processId,
+        ...(processId === JOB && job ? { jobId: job.id } : { processId }),
+        startsAt: startsAt ? new Date(startsAt).toISOString() : undefined,
         role: role.trim(),
         message: message.trim() || undefined,
       });
@@ -112,10 +129,10 @@ function InviteForm({
       <h3 className="iti-title">Invite {candidateName} to interview</h3>
 
       <label className="iti-field">
-        <span>Interview process</span>
+        <span>Rounds</span>
         {processes === null ? (
           <span className="iti-loading">Loading your processes…</span>
-        ) : processes.length === 0 ? (
+        ) : processes.length === 0 && !job ? (
           <span className="iti-warn">
             No interview process with rounds yet.{' '}
             <a href="/company/interviews/new" target="_blank" rel="noreferrer">
@@ -124,7 +141,7 @@ function InviteForm({
           </span>
         ) : (
           <select value={processId} onChange={(e) => setProcessId(e.target.value)} required>
-            <option value="">— choose a process —</option>
+            {job ? <option value={JOB}>This job's own rounds</option> : <option value="">Choose an interview process</option>}
             {processes.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title} ({p.roundCount} round{p.roundCount === 1 ? '' : 's'})
@@ -134,7 +151,7 @@ function InviteForm({
         )}
       </label>
 
-      <label className="iti-field">
+      {!job && <label className="iti-field">
         <span>Role</span>
         <input
           type="text"
@@ -144,6 +161,11 @@ function InviteForm({
           maxLength={120}
           required
         />
+      </label>}
+
+      <label className="iti-field">
+        <span>First round, date and time <i>optional, you can set it later</i></span>
+        <input type="datetime-local" value={startsAt} min={localNow()} onChange={(e) => setStartsAt(e.target.value)} />
       </label>
 
       <label className="iti-field">
@@ -160,7 +182,7 @@ function InviteForm({
       {error && <p className="iti-error">{error}</p>}
 
       <div className="iti-actions">
-        <button type="submit" className="sa-btn" disabled={busy || !processId || processes?.length === 0}>
+        <button type="submit" className="sa-btn" disabled={busy || !processId}>
           {busy ? 'Sending…' : 'Send invite'}
         </button>
         <button type="button" className="sa-quiet" onClick={onCancel} disabled={busy}>

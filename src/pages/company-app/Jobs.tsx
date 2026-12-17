@@ -1,7 +1,7 @@
 /**
  * Company Job Creation & Management
  *
- * /company/jobs      → CompanyJobList
+ * /company/jobs      → CompanyJobList, in JobList.tsx
  * /company/jobs/new  → CompanyJobEditor (create)
  * /company/jobs/:id  → CompanyJobEditor (edit)
  *
@@ -15,12 +15,18 @@
  *   5  Publish          readiness check + no-fee declaration
  */
 
+import { ROLE_CATEGORIES } from '../../api/roleCategories';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
+import { toLocalInput } from '../../lib/localInput';
 import {
   jobApi,
   ROUND_LABELS,
+  EMPLOYER_LABELS,
+  OFFER_CONDITION_LABELS,
+  type CollegeWaiting,
+  type Drive,
   type JobMeta,
   type JobSummary,
   type Round,
@@ -30,6 +36,9 @@ import { companyAppApi, type SharedWork, type SentTest } from '../../api/company
 import { companyInviteApi } from '../../api/interviewInvites';
 import { interviewProcessApi, type InterviewProcessSummary } from '../../api/companyInterviews';
 import Frame from './Frame';
+import { useAccess } from './access';
+import { jobTypeText } from './people';
+import RoundIcon from '../../components/RoundIcon';
 import './jobs.css';
 
 /* ─── helpers ────────────────────────────────────────────────────────── */
@@ -38,10 +47,6 @@ let _seq = 0;
 const uid = () => `k${++_seq}`;
 
 /* ─── round metadata ─────────────────────────────────────────────────── */
-const ROUND_ICONS: Record<string, string> = {
-  RESUME_SCREEN: '📄', MCQ_TEST: '📝', VIDEO_INTERVIEW: '🎥',
-  LIVE_INTERVIEW: '🎙️', GROUP_DISCUSSION: '🗣️', ASSIGNMENT: '📋', WORK_SIMULATION: '💼',
-};
 const ROUND_HINTS: Record<string, string> = {
   RESUME_SCREEN:   'Shortlist candidates by reviewing their CVs and profile.',
   MCQ_TEST:        'Timed aptitude, technical or logical reasoning test.',
@@ -81,7 +86,7 @@ interface RoundDraft {
   meetingLink: string; addressLine: string; durationMin: string;
   shortlistCount: string; mode: string; scheduledAt: string; venue: string;
   prepTimeSec: number; answerTimeSec: number;
-  questions: VideoQuestion[]; open: boolean;
+  questions: VideoQuestion[]; simulationId: string; open: boolean;
 }
 
 function blankRound(type: RoundType, order: number): RoundDraft {
@@ -95,6 +100,7 @@ function blankRound(type: RoundType, order: number): RoundDraft {
     questions: type === 'VIDEO_INTERVIEW'
       ? [{ _key: uid(), text: 'Tell us about yourself and your interest in this role.', hint: '', type: 'intro' }]
       : [],
+    simulationId: '',
     open: true,
   };
 }
@@ -109,13 +115,14 @@ function fromApi(r: Round): RoundDraft {
     durationMin: r.durationMin != null ? String(r.durationMin) : '',
     shortlistCount: r.shortlistCount != null ? String(r.shortlistCount) : '',
     mode: r.mode ?? '',
-    scheduledAt: r.scheduledAt ? r.scheduledAt.slice(0, 16) : '',
+    scheduledAt: toLocalInput(r.scheduledAt),
     venue: r.venue ?? '',
     prepTimeSec: typeof cfg.prepTimeSec === 'number' ? cfg.prepTimeSec : 30,
     answerTimeSec: typeof cfg.answerTimeSec === 'number' ? cfg.answerTimeSec : 60,
     questions: Array.isArray(cfg.questions)
       ? (cfg.questions as VideoQuestion[]).map((q) => ({ ...q, _key: uid() }))
       : [],
+    simulationId: typeof cfg.simulationId === 'string' ? cfg.simulationId : '',
     open: false,
   };
 }
@@ -135,99 +142,21 @@ interface StudentResult {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   JOB LIST
-═══════════════════════════════════════════════════════════════════════ */
-export function CompanyJobList() {
-  const [jobs, setJobs] = useState<JobSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    jobApi.list().then(setJobs).catch((ex) => setError(apiErr(ex, 'Could not load jobs.')));
-  }, []);
-
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-  return (
-    <Frame>
-      <section className="sa-hero is-short">
-        <div className="sa-wrap sa-ov-head">
-          <div>
-            <p className="sa-eyebrow">Jobs</p>
-            <h1>Your open <span className="sa-mark">roles</span></h1>
-            <p className="sa-lede">Post a role, define the interview workflow, and publish.</p>
-          </div>
-          <button type="button" className="sa-btn" onClick={() => navigate('/company/jobs/new')}>
-            Post a role <span aria-hidden="true">→</span>
-          </button>
-        </div>
-      </section>
-
-      <div className="sa-wrap sa-body">
-        {error && <p className="sa-alert">{error}</p>}
-        {!jobs && !error && <p className="sa-loading">Loading…</p>}
-
-        {jobs?.length === 0 && (
-          <div className="jl-empty">
-            <div className="jl-empty-icon">💼</div>
-            <b>No roles yet</b>
-            <p>Post your first role and define the interview rounds candidates go through.</p>
-            <button type="button" className="sa-btn" onClick={() => navigate('/company/jobs/new')}>
-              Post your first role →
-            </button>
-          </div>
-        )}
-
-        {jobs && jobs.length > 0 && (
-          <ul className="jl-grid">
-            {jobs.map((j) => (
-              <li key={j.id}>
-                <Link to={`/company/jobs/${j.id}`} className="jl-card">
-                  <div className="jl-card-icon">💼</div>
-                  <div className="jl-card-body">
-                    <div className="jl-card-title">{j.title}</div>
-                    <div className="jl-card-meta">
-                      <span className={`jl-pill is-${j.status.toLowerCase()}`}>
-                        {j.status.charAt(0) + j.status.slice(1).toLowerCase()}
-                      </span>
-                      <span className="jl-dot" />
-                      <span>{j.jobType.replace(/_/g, ' ')}</span>
-                      {j.location && <><span className="jl-dot" /><span>📍 {j.location}</span></>}
-                      <span className="jl-dot" />
-                      <span>Closes {fmt(j.deadline)}</span>
-                      <span className="jl-dot" />
-                      <span className="jl-round-pill">{j.roundCount} round{j.roundCount === 1 ? '' : 's'}</span>
-                      {j.applicationCount > 0 && <><span className="jl-dot" /><span>{j.applicationCount} applied</span></>}
-                    </div>
-                  </div>
-                  <span className="jl-arrow">›</span>
-                </Link>
-                {j.status !== 'DRAFT' && (
-                  <Link to={`/company/jobs/${j.id}/applicants`} className={`jl-applicants ${j.applicationCount ? 'has-some' : ''}`}>
-                    {j.applicationCount
-                      ? `${j.applicationCount} applicant${j.applicationCount === 1 ? '' : 's'} →`
-                      : 'No applicants yet'}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Frame>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
    JOB EDITOR
 ═══════════════════════════════════════════════════════════════════════ */
 export function CompanyJobEditor() {
+  const { edits, sees } = useAccess();
   const { id } = useParams<{ id: string }>();
   const isNew = !id || id === 'new';
+  /* Once published, colleges have accepted it as it is: only where it goes can change. */
+  const [status, setStatus] = useState<JobSummary['status'] | null>(isNew ? 'DRAFT' : null);
+  const may = edits('jobs') && status === 'DRAFT';
+  const sends = edits('jobs') && status !== 'CLOSED' && status !== null;
   const navigate = useNavigate();
 
-  const [step, setStep]       = useState(0);
+  // A link may open a step: ?step=5 is where the colleges are.
+  const [params] = useSearchParams();
+  const [step, setStep]       = useState(() => Math.min(Math.max(Number(params.get('step') ?? 1) - 1 || 0, 0), 4));
   const [jobId, setJobId]     = useState<string | null>(isNew ? null : (id ?? null));
   const [meta, setMeta]       = useState<JobMeta | null>(null);
   const [saving, setSaving]   = useState(false);
@@ -244,6 +173,9 @@ export function CompanyJobEditor() {
   const [responsibilities, setResps] = useState('');
   const [jobType, setJobType]     = useState('FULL_TIME');
   const [workMode, setWorkMode]   = useState('');
+  const [roleCategory, setRoleCategory] = useState('');
+  const [minExp, setMinExp] = useState('0');
+  const [maxExp, setMaxExp] = useState('');
   const [location, setLoc]        = useState('');
   const [openings, setOpenings]   = useState('');
   const [deadline, setDeadline]   = useState('');
@@ -254,6 +186,15 @@ export function CompanyJobEditor() {
   const [intMonths, setIntMo]     = useState('');
   const [screenUrl, setScreenUrl] = useState('');
   const [screenReq, setScreenReq] = useState(false);
+  /* the offer: what every university asks about before a role reaches students */
+  const [employerType, setEmployerType] = useState<'' | 'DIRECT' | 'SUBSIDIARY' | 'THIRD_PARTY'>('');
+  const [employerName, setEmployerName] = useState('');
+  const [offerLetterDays, setOfferLetterDays] = useState('');
+  const [offerConditional, setOfferConditional] = useState<'' | 'YES' | 'NO'>('');
+  const [offerConditions, setOfferConditions] = useState<string[]>([]);
+  const [offerConditionNote, setOfferConditionNote] = useState('');
+  // Not on this form, but kept so a save never clears them.
+  const [ctcIncludes, setCtcIncludes] = useState<string[]>([]);
 
   /* step 1 */
   const [openToAll, setOpenToAll]   = useState(false);
@@ -289,20 +230,33 @@ export function CompanyJobEditor() {
   const [readiness, setReadiness] = useState<{ ok: boolean; problems: string[] } | null>(null);
   const [noFeeDecl, setNoFeeDecl] = useState(false);
   const [published, setPublished] = useState(false);
+  const [drives, setDrives] = useState<Drive[] | null>(null);
+  const [waiting, setWaiting] = useState<CollegeWaiting[]>([]);
+  const [targetBusy, setTargetBusy] = useState(false);
 
   const [doneMask, setDoneMask] = useState<boolean[]>(Array(STEPS.length).fill(false));
   const markDone = (s: number) => setDoneMask((m) => { const n = [...m]; n[s] = true; return n; });
 
   /* ── load ── */
   useEffect(() => { jobApi.meta().then(setMeta).catch(() => undefined); }, []);
+  /* the simulations a round can use: only those students can open */
+  const [sims, setSims] = useState<{ id: string; title: string }[]>([]);
+  const seesSims = sees('simulations');
+  useEffect(() => {
+    if (seesSims) companyAppApi.simulations().then((l) => setSims(l.filter((x) => x.status === 'LIVE'))).catch(() => undefined);
+  }, [seesSims]);
 
   useEffect(() => {
     if (isNew) return;
     jobApi.get(id!).then(({ job, readiness: r }) => {
+      setStatus(job.status);
       setTitle(job.title); setDesc(job.description); setResps(job.responsibilities ?? '');
       setJobType(job.jobType); setWorkMode(job.workMode ?? ''); setLoc(job.location ?? '');
+      setRoleCategory(job.roleCategory ?? '');
+      setMinExp(String(job.minExperienceYears ?? 0));
+      setMaxExp(job.maxExperienceYears != null ? String(job.maxExperienceYears) : '');
       setOpenings(job.openings != null ? String(job.openings) : '');
-      setDeadline(job.deadline ? job.deadline.slice(0, 16) : '');
+      setDeadline(job.deadline ? toLocalInput(job.deadline) : '');
       setPayPeriod(job.payPeriod as 'YEARLY'|'MONTHLY');
       setCtcMin(job.ctcMin ?? ''); setCtcMax(job.ctcMax ?? '');
       setStipend(job.stipendPerMonth ?? '');
@@ -316,7 +270,12 @@ export function CompanyJobEditor() {
       setRounds(job.rounds.map(fromApi));
       setReadiness(r);
       if (job.noFeeDeclaredAt) setNoFeeDecl(true);
-      setDoneMask([true, true, job.rounds.length > 0, false, false]);
+      setEmployerType(job.employerType ?? ''); setEmployerName(job.employerName ?? '');
+      setOfferLetterDays(job.offerLetterDays != null ? String(job.offerLetterDays) : '');
+      setOfferConditional(job.offerConditional ?? '');
+      setOfferConditions(job.offerConditions ?? []); setOfferConditionNote(job.offerConditionNote ?? '');
+      setCtcIncludes(job.ctcIncludes ?? []);
+      setDoneMask(job.status === 'DRAFT' ? [true, true, job.rounds.length > 0, false, false] : [true, true, true, true, true]);
     }).catch(() => undefined);
   }, [id, isNew]);
 
@@ -378,7 +337,26 @@ export function CompanyJobEditor() {
   useEffect(() => {
     if (step !== 4 || !jobId) return;
     jobApi.get(jobId).then(({ readiness: r }) => setReadiness(r)).catch(() => undefined);
+    jobApi.targets(jobId).then((t) => { setDrives(t.drives); setWaiting(t.notOpenYet); }).catch(() => setDrives([]));
   }, [step, jobId]);
+
+  /**
+   * Adds or takes away placement seasons; the rest stay as they were. One a
+   * college has already answered cannot be taken back, so it always stays.
+   */
+  async function setSeasons(change: Drive[], on: boolean) {
+    if (!jobId || !drives) return;
+    const ids = new Set(change.map((d) => d.id));
+    const next = drives.filter((x) =>
+      ids.has(x.id) && (x.status === null || x.status === 'PENDING') ? on && (x.status !== null || !x.needsApproval) : x.status !== null);
+    setTargetBusy(true); setError(null);
+    try {
+      await jobApi.setTargets(jobId, next.map((x) => ({ placementId: x.id, batchIds: x.chosenBatchIds })));
+      const [t, j] = await Promise.all([jobApi.targets(jobId), jobApi.get(jobId)]);
+      setDrives(t.drives); setWaiting(t.notOpenYet); setReadiness(j.readiness);
+    } catch (ex) { setError(apiErr(ex, 'Could not change the placement seasons.')); }
+    finally { setTargetBusy(false); }
+  }
 
   /* load interview processes for the invite form */
   useEffect(() => {
@@ -465,6 +443,7 @@ export function CompanyJobEditor() {
       title: title.trim(), description: description.trim(),
       responsibilities: responsibilities.trim() || undefined,
       jobType, workMode: workMode || undefined,
+      roleCategory, minExperienceYears: Number(minExp) || 0, maxExperienceYears: maxExp,
       location: location.trim() || undefined,
       openings: openings ? Number(openings) : undefined,
       deadline: new Date(deadline).toISOString(), payPeriod,
@@ -473,7 +452,11 @@ export function CompanyJobEditor() {
       openToAll, allowedCourses: courses, allowedSpecialisations: [],
       graduationYears: gradYears, skillIds, requiredSkillIds: [],
       genderEligibility: 'ANY', allowsLateralEntry: true, relocationRequired: false,
-      terms: [], pwdCategories: [], accommodations: [], offerConditions: [], ctcIncludes: [],
+      terms: [], pwdCategories: [], accommodations: [],
+      offerConditions: offerConditional === 'YES' ? offerConditions : [], ctcIncludes,
+      employerType, employerName: employerType && employerType !== 'DIRECT' ? employerName.trim() || undefined : undefined,
+      offerLetterDays: offerLetterDays !== '' ? Number(offerLetterDays) : undefined,
+      offerConditional, offerConditionNote: offerConditional === 'YES' ? offerConditionNote.trim() || undefined : undefined,
     };
     if (isStipend) {
       base.stipendPerMonth = stipend ? Number(stipend) : undefined;
@@ -501,6 +484,7 @@ export function CompanyJobEditor() {
     try {
       await jobApi.update(jobId, {
         title, description, jobType, workMode: workMode || undefined,
+        roleCategory, minExperienceYears: Number(minExp) || 0, maxExperienceYears: maxExp,
         location: location.trim() || undefined,
         openings: openings ? Number(openings) : undefined,
         deadline: new Date(deadline).toISOString(), payPeriod,
@@ -513,7 +497,11 @@ export function CompanyJobEditor() {
         allowedCourses: courses, allowedSpecialisations: [],
         graduationYears: gradYears, skillIds, requiredSkillIds: [],
         genderEligibility: 'ANY', allowsLateralEntry: true, relocationRequired: false,
-        terms: [], pwdCategories: [], accommodations: [], offerConditions: [], ctcIncludes: [],
+        terms: [], pwdCategories: [], accommodations: [],
+        offerConditions: offerConditional === 'YES' ? offerConditions : [], ctcIncludes,
+      employerType, employerName: employerType && employerType !== 'DIRECT' ? employerName.trim() || undefined : undefined,
+      offerLetterDays: offerLetterDays !== '' ? Number(offerLetterDays) : undefined,
+      offerConditional, offerConditionNote: offerConditional === 'YES' ? offerConditionNote.trim() || undefined : undefined,
         ...(isStipend
           ? { stipendPerMonth: stipend ? Number(stipend) : undefined, internshipMonths: intMonths ? Number(intMonths) : undefined }
           : { ctcMin: ctcMin ? Number(ctcMin) : undefined, ctcMax: ctcMax ? Number(ctcMax) : undefined }),
@@ -525,6 +513,8 @@ export function CompanyJobEditor() {
   async function save2(): Promise<boolean> {
     if (!jobId) return false;
     if (rounds.length === 0) { setError('Add at least one hiring round.'); return false; }
+    const bare = rounds.findIndex((r) => r.type === 'WORK_SIMULATION' && !r.simulationId);
+    if (bare >= 0) { setError(`Round ${bare + 1} is a work simulation. Pick which one students do.`); return false; }
     setError(null); setSaving(true);
     try {
       await jobApi.setRounds(jobId, rounds.map((r, idx) => ({
@@ -541,7 +531,7 @@ export function CompanyJobEditor() {
         config: r.type === 'VIDEO_INTERVIEW'
           ? { prepTimeSec: r.prepTimeSec, answerTimeSec: r.answerTimeSec,
               questions: r.questions.map((q, qi) => ({ order: qi + 1, text: q.text, hint: q.hint || undefined, type: q.type })) }
-          : {},
+          : r.type === 'WORK_SIMULATION' ? { simulationId: r.simulationId } : {},
       })));
       setSaving(false); setSavedAt(new Date().toLocaleTimeString()); markDone(2); return true;
     } catch (ex) { setError(apiErr(ex, 'Could not save rounds.')); setSaving(false); return false; }
@@ -552,7 +542,14 @@ export function CompanyJobEditor() {
 
   async function declareNoFee(): Promise<boolean> {
     if (!jobId) return false;
-    try { await jobApi.declareNoFee(jobId); setNoFeeDecl(true); return true; }
+    try {
+      await jobApi.declareNoFee(jobId);
+      setNoFeeDecl(true);
+      /* the readiness check lists the missing declaration until it is reloaded */
+      const { readiness: r } = await jobApi.get(jobId);
+      setReadiness(r);
+      return true;
+    }
     catch (ex) { setError(apiErr(ex, 'Could not record declaration.')); return false; }
   }
 
@@ -565,6 +562,8 @@ export function CompanyJobEditor() {
   }
 
   async function goNext() {
+    // Only looking: go on to the next step, with nothing to save.
+    if (!may) { setError(null); setStep((s) => s + 1); return; }
     let ok = false;
     if (step === 0) ok = await save0();
     else if (step === 1) ok = await save1();
@@ -642,9 +641,9 @@ export function CompanyJobEditor() {
       <Frame>
         <div className="sa-wrap sa-body">
           <div className="jw-success">
-            <div className="jw-success-ico">🎉</div>
+            
             <h1>Role published!</h1>
-            <p>It goes to each targeted college's approval queue. Once they accept, eligible students can see and apply.</p>
+            <p>It goes to each chosen college's approval queue, or the university's for its own departments. Once they accept, eligible students can see and apply.</p>
             <div className="jw-success-acts">
               <button type="button" className="sa-btn" onClick={() => navigate('/company/jobs')}>← Back to jobs</button>
               <button type="button" className="sa-btn is-ghost" onClick={() => navigate('/company/jobs/new')}>Post another role</button>
@@ -661,11 +660,13 @@ export function CompanyJobEditor() {
       <div className="sa-wrap sa-body">
         <div className="jw-shell">
 
-          <Link to="/company/jobs" className="jw-back">← Jobs</Link>
+          {status && status !== 'DRAFT'
+            ? <Link to={`/company/jobs/${jobId}/applicants`} className="jw-back">← Applicants</Link>
+            : <Link to="/company/jobs" className="jw-back">← Jobs</Link>}
 
           {/* ── Left nav ── */}
           <nav className="jn-nav" aria-label="Job creation steps">
-            <div className="jn-nav-title">Create a job</div>
+            <div className="jn-nav-title">{isNew ? 'Create a job' : status === 'DRAFT' ? 'Edit this job' : 'Job details'}</div>
             {STEPS.map((s, i) => {
               const isDone = doneMask[i]!;
               const isActive = i === step;
@@ -679,8 +680,8 @@ export function CompanyJobEditor() {
                 >
                   <span className="jn-num">{isDone && !isActive ? '✓' : i + 1}</span>
                   <div className="jn-text">
-                    <div className="jn-label">{s.label}</div>
-                    <div className="jn-sub">{s.sub}</div>
+                    <div className="jn-label">{i === 4 && status !== 'DRAFT' ? 'Where it goes' : s.label}</div>
+                    <div className="jn-sub">{i === 4 && status !== 'DRAFT' ? 'Colleges and their answers' : s.sub}</div>
                   </div>
                   {isDone && !isActive && <span className="jn-done-badge">✓</span>}
                 </button>
@@ -689,13 +690,22 @@ export function CompanyJobEditor() {
             <div className="jn-nav-footer">
               {savedAt
                 ? <span className="jn-save-status">✓ Saved {savedAt}</span>
-                : jobId ? <span>Draft · {jobId.slice(0, 10)}…</span>
+                : jobId ? <span>{status === 'PUBLISHED' ? 'Published' : status === 'CLOSED' ? 'Closed' : 'Saved as a draft'}</span>
                 : <span>Not yet saved</span>}
             </div>
           </nav>
 
           {/* ── Form col ── */}
-          <div className="jf-col">
+          {/* Student results has its own search, and its invites are checked where they are drawn. */}
+          <fieldset className="jf-col" disabled={!may && step !== 3 && !(step === 4 && sends)}>
+            {status && status !== 'DRAFT' && (
+              <p className="jw-locked" role="status">
+                <b>{status === 'CLOSED' ? 'This job is closed.' : 'This job is published.'}</b>{' '}
+                {status === 'CLOSED'
+                  ? 'It is here to read. Post a new job to hire for this role again.'
+                  : 'Colleges and students have it as it is, so it cannot be edited. You can still choose more colleges or university departments in step 5.'}
+              </p>
+            )}
             {error && <p className="sa-alert" role="alert">{error}</p>}
 
             {/* ══════ STEP 0: Job details ══════ */}
@@ -727,6 +737,24 @@ export function CompanyJobEditor() {
                     <Fld label="Location">
                       <input value={location} onChange={(ev) => setLoc(ev.target.value)}
                         placeholder="City or 'Remote'" maxLength={160} />
+                    </Fld>
+                  </div>
+                  <div className="jf-row c3">
+                    <Fld label="Kind of role">
+                      <select value={roleCategory} onChange={(ev) => setRoleCategory(ev.target.value)}>
+                        <option value="">Work it out from the title</option>
+                        {ROLE_CATEGORIES.map((c) => (
+                          <option key={c.key} value={c.key}>{c.label}</option>
+                        ))}
+                      </select>
+                    </Fld>
+                    <Fld label="Experience from (years)">
+                      <input type="number" min={0} max={30} value={minExp}
+                        onChange={(ev) => setMinExp(ev.target.value)} placeholder="0 for freshers" />
+                    </Fld>
+                    <Fld label="Experience up to (years)">
+                      <input type="number" min={0} max={40} value={maxExp}
+                        onChange={(ev) => setMaxExp(ev.target.value)} placeholder="No upper limit" />
                     </Fld>
                   </div>
                   <div className="jf-row c2">
@@ -782,6 +810,53 @@ export function CompanyJobEditor() {
                           placeholder={payPeriod === 'YEARLY' ? 'e.g. 800000' : 'e.g. 70000'} />
                       </Fld>
                     </div>
+                  )}
+                </Sec>
+
+                <Sec title="The offer" sub="What every university asks before a role reaches its students — required before you can publish.">
+                  <Fld label="Who employs the student?" req>
+                    <div className="jf-tabs">
+                      {(['DIRECT', 'SUBSIDIARY', 'THIRD_PARTY'] as const).map((k) => (
+                        <button key={k} type="button" className={`jf-tab ${employerType === k ? 'on' : ''}`} onClick={() => setEmployerType(k)}>
+                          {EMPLOYER_LABELS[k]}
+                        </button>
+                      ))}
+                    </div>
+                  </Fld>
+                  {employerType && employerType !== 'DIRECT' && (
+                    <Fld label={employerType === 'SUBSIDIARY' ? 'Name of the subsidiary' : 'Name of the agency'}>
+                      <input value={employerName} onChange={(ev) => setEmployerName(ev.target.value)} placeholder="As it will appear on the offer letter" />
+                    </Fld>
+                  )}
+                  <div className="jf-row c2">
+                    <Fld label="Offer letter issued within" req>
+                      <div className="jf-unit">
+                        <input type="number" min={0} max={365} value={offerLetterDays}
+                          onChange={(ev) => setOfferLetterDays(ev.target.value)} placeholder="e.g. 15" />
+                        <span>days of results</span>
+                      </div>
+                    </Fld>
+                    <Fld label="Is the offer conditional?" req>
+                      <div className="jf-tabs">
+                        <button type="button" className={`jf-tab ${offerConditional === 'NO' ? 'on' : ''}`} onClick={() => setOfferConditional('NO')}>No</button>
+                        <button type="button" className={`jf-tab ${offerConditional === 'YES' ? 'on' : ''}`} onClick={() => setOfferConditional('YES')}>Yes</button>
+                      </div>
+                    </Fld>
+                  </div>
+                  {offerConditional === 'YES' && (
+                    <Fld label="Conditional on" hint="Tick every one that applies, or describe it below.">
+                      <div className="jf-checks">
+                        {Object.entries(OFFER_CONDITION_LABELS).map(([k, label]) => (
+                          <label key={k} className="jf-checkline">
+                            <input type="checkbox" checked={offerConditions.includes(k)}
+                              onChange={(ev) => setOfferConditions((cs) => ev.target.checked ? [...cs, k] : cs.filter((c) => c !== k))} />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                      <input value={offerConditionNote} onChange={(ev) => setOfferConditionNote(ev.target.value)}
+                        placeholder="Anything else the offer depends on (optional)" style={{ marginTop: 8 }} />
+                    </Fld>
                   )}
                 </Sec>
 
@@ -889,22 +964,22 @@ export function CompanyJobEditor() {
               <div className="jf-section">
                 <div className="jf-section-head">
                   <div>
-                    <h2>3 · Interview rounds — recruitment workflow</h2>
+                    <h2>3 · Interview rounds</h2>
                     <p>Define every stage a candidate goes through. For <strong>Recorded Interview</strong> rounds, write the exact questions. Drag ⠿ to reorder.</p>
                   </div>
                   <span className="jf-section-badge">{rounds.length} round{rounds.length === 1 ? '' : 's'}</span>
                 </div>
                 <div className="jf-section-body">
                   <div className="jf-info">
-                    <span className="jf-info-icon">💡</span>
-                    <span>Mark each round as <strong>eliminating</strong> to gate who moves forward. Video interview rounds let you specify exactly which questions candidates answer on camera.</span>
+                    
+                    <span>These are the rounds an applicant goes through when you press <strong>Invite to interview</strong>. Set them here once; there is nothing to set up again under Interviews. A round marked <strong>eliminating</strong> ends it for anyone who does not pass.</span>
                   </div>
 
                   {rounds.length > 0 && (
                     <ol className="jr-list">
                       {rounds.map((r, i) => (
                         <RoundCard
-                          key={r._key} round={r} index={i} total={rounds.length} meta={meta}
+                          key={r._key} round={r} index={i} total={rounds.length} meta={meta} sims={sims}
                           onToggle={() => toggleRound(r._key)}
                           onMove={(dir) => moveRound(r._key, dir)}
                           onRemove={() => removeRound(r._key)}
@@ -923,7 +998,6 @@ export function CompanyJobEditor() {
 
                   {rounds.length === 0 && !showPicker && (
                     <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--sa-ink-3)' }}>
-                      <div style={{ fontSize: 36, marginBottom: 8 }}>🗂️</div>
                       <p style={{ margin: 0 }}>No rounds yet. Add your first one below.</p>
                     </div>
                   )}
@@ -937,7 +1011,7 @@ export function CompanyJobEditor() {
                       <div className="jr-type-grid">
                         {ROUND_TYPES.map((t) => (
                           <button key={t} type="button" className="jr-type-card" onClick={() => addRound(t)}>
-                            <span className="jr-type-icon">{ROUND_ICONS[t]}</span>
+                            <span className="jr-type-icon"><RoundIcon type={t} size={22} /></span>
                             <span className="jr-type-name">{ROUND_LABELS[t]}</span>
                             <span className="jr-type-hint">{ROUND_HINTS[t]}</span>
                           </button>
@@ -963,7 +1037,6 @@ export function CompanyJobEditor() {
                 {/* toolbar */}
                 <div className="sr-toolbar">
                   <div className="sr-search-wrap">
-                    <span className="sr-search-icon">🔍</span>
                     <input
                       className="sr-search"
                       type="text"
@@ -980,7 +1053,7 @@ export function CompanyJobEditor() {
                       <button key={f} type="button"
                         className={`sr-filter-tab ${scoreFilter === f ? 'on' : ''}`}
                         onClick={() => setScoreFilter(f)}>
-                        {f === 'all' ? 'All' : f === 'tests' ? '📝 Tests' : '💼 Simulations'}
+                        {f === 'all' ? 'All' : f === 'tests' ? 'Tests' : 'Simulations'}
                       </button>
                     ))}
                   </div>
@@ -992,7 +1065,6 @@ export function CompanyJobEditor() {
                 {/* empty states */}
                 {studentsLoaded && (students ?? []).length === 0 && (
                   <div className="sr-empty">
-                    <div style={{ fontSize: 40 }}>🎓</div>
                     <b>No student results yet</b>
                     <p>Students who complete a test or simulation from your company appear here. Create a simulation or share a test to start seeing results.</p>
                   </div>
@@ -1032,7 +1104,7 @@ export function CompanyJobEditor() {
                             {/* test/sim badge + score */}
                             <div className="sr-result">
                               <span className={`sr-kind-badge ${s.kind}`}>
-                                {s.kind === 'test' ? '📝 Test' : '💼 Simulation'}
+                                {s.kind === 'test' ? 'Test' : 'Simulation'}
                               </span>
                               <span className="sr-label" title={s.label}>{s.label}</span>
                               {s.score && <span className="sr-score">{s.score}</span>}
@@ -1050,12 +1122,12 @@ export function CompanyJobEditor() {
                               ) : isOpenInvite ? (
                                 <button type="button" className="sa-btn is-ghost is-small"
                                   onClick={() => setInviting(null)}>Cancel</button>
-                              ) : (
+                              ) : may || edits('interviews') ? (
                                 <button type="button" className="sa-btn is-small"
                                   onClick={() => openInvite(s.candidateId, s.name)}>
                                   Invite to interview
                                 </button>
-                              )}
+                              ) : null}
                             </div>
                           </div>
 
@@ -1128,8 +1200,23 @@ export function CompanyJobEditor() {
 
             {/* ══════ STEP 4: Publish ══════ */}
             {step === 4 && (
-              <Sec title="5 · Review & publish" sub="Check everything is in order, declare no fee, and go live.">
-                {readiness && (
+              <Sec title={status === 'DRAFT' ? '5 · Review & publish' : '5 · Where it goes'}
+                sub={status === 'DRAFT' ? 'Choose where it goes, check everything is in order, declare no fee, and go live.' : 'Where it was sent, and what each said.'}>
+                <div className="jf-seasons">
+                  <h3>Where it goes</h3>
+                  <p className="jf-hint">Tick the placement seasons this role is for. Each college, or the university for its own departments, approves it before its students see it.</p>
+                  {drives === null && <p className="jf-hint">Loading placement seasons…</p>}
+                  {drives?.length === 0 && <p className="jf-hint">No college or university department has a placement season open right now.</p>}
+                  {drives && (jobType === 'INTERNSHIP' ? (['INTERNSHIP', 'FINAL'] as const) : (['FINAL', 'INTERNSHIP'] as const)).map((kind) => (
+                    <SeasonGroup key={kind} kind={kind} list={drives.filter((d) => d.type === kind)}
+                      disabled={targetBusy || !may} live={status === 'PUBLISHED'} onSet={(ds, on) => void setSeasons(ds, on)} />
+                  ))}
+                  {waiting.length > 0 && (
+                    <p className="jf-hint">On Apli.ai but with no season open yet: {waiting.slice(0, 8).map((c) => c.name + (c.universityUnit ? ' (university department)' : '')).join(', ')}{waiting.length > 8 ? ` and ${waiting.length - 8} more` : ''}.</p>
+                  )}
+                </div>
+
+                {status === 'DRAFT' && readiness && (
                   <div className="jf-checklist">
                     {readiness.ok
                       ? <div className="jf-check ok"><span className="jf-check-ic">✓</span><span>Everything looks good — ready to publish.</span></div>
@@ -1140,9 +1227,9 @@ export function CompanyJobEditor() {
                   </div>
                 )}
 
-                {!noFeeDecl ? (
+                {!noFeeDecl ? may && (
                   <div className="jf-fee">
-                    <div className="jf-fee-hd"><span>⚠️</span><b>No-fee declaration required</b></div>
+                    <div className="jf-fee-hd"><b>No-fee declaration required</b></div>
                     <p>Confirm your company charges students nothing at any stage of recruitment. Required to publish on Apli.ai.</p>
                     <button type="button" className="sa-btn" onClick={declareNoFee}>
                       I confirm — we charge no fee to students
@@ -1155,20 +1242,20 @@ export function CompanyJobEditor() {
                   </div>
                 )}
 
-                {readiness?.ok && noFeeDecl && (
+                {may && readiness?.ok && noFeeDecl && (
                   <button type="button" className="sa-btn" disabled={saving} onClick={publish}
                     style={{ fontSize: 15, padding: '13px 32px' }}>
-                    {saving ? 'Publishing…' : '🚀 Publish role'}
+                    {saving ? 'Publishing…' : 'Publish this job'}
                   </button>
                 )}
-                {readiness && !readiness.ok && (
+                {status === 'DRAFT' && readiness && !readiness.ok && (
                   <p style={{ fontSize: 13, color: 'var(--sa-ink-3)', marginTop: 10 }}>
                     Fix the issues above by going back to the relevant step, then return here to publish.
                   </p>
                 )}
               </Sec>
             )}
-          </div>
+          </fieldset>
 
           {/* ── Footer bar ── */}
           <div className="jw-footer-col">
@@ -1176,7 +1263,7 @@ export function CompanyJobEditor() {
               {savedAt
                 ? <span className="jw-footer-hint saved">✓ Saved at {savedAt}</span>
                 : jobId
-                  ? <span className="jw-footer-hint">Draft · {jobId.slice(0, 8)}…</span>
+                  ? <span className="jw-footer-hint">{status === 'PUBLISHED' ? 'Published' : status === 'CLOSED' ? 'Closed' : 'Saved as a draft'}</span>
                   : <span className="jw-footer-hint">Fill in the details above.</span>
               }
               {step > 0 && (
@@ -1187,7 +1274,7 @@ export function CompanyJobEditor() {
               )}
               {step < 4 && (
                 <button type="button" className="sa-btn" disabled={saving} onClick={goNext}>
-                  {saving ? 'Saving…' : step === 3 ? 'Continue to Publish →' : 'Save & continue →'}
+                  {!may ? 'Next →' : saving ? 'Saving…' : step === 3 ? 'Continue to publish →' : 'Save & continue →'}
                 </button>
               )}
             </div>
@@ -1200,15 +1287,73 @@ export function CompanyJobEditor() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
+   PLACEMENT SEASONS OF ONE KIND, with one box to tick them all
+═══════════════════════════════════════════════════════════════════════ */
+function SeasonGroup({ kind, list, disabled, live, onSet }: {
+  kind: Drive['type']; list: Drive[]; disabled: boolean; live: boolean; onSet: (seasons: Drive[], on: boolean) => void;
+}) {
+  // What a tick can still change: not answered by the college, and open to this company.
+  const free = list.filter((d) => (d.status === null ? !d.needsApproval : d.status === 'PENDING'));
+  const chosen = list.filter((d) => d.status !== null).length;
+  const all = free.length > 0 && free.every((d) => d.status !== null);
+  const some = !all && chosen > 0;
+  if (list.length === 0) return null;
+  // The university's own departments first, under their own heading; then the affiliated colleges.
+  const own = list.filter((d) => d.universityUnit);
+  const rest = list.filter((d) => !d.universityUnit);
+  const sections = own.length ? [{ title: 'The university’s own departments', items: own }, { title: 'Affiliated colleges', items: rest }] : [{ title: '', items: rest }];
+
+  return (
+    <fieldset className="jf-group">
+      <legend>{kind === 'INTERNSHIP' ? 'Internship seasons' : 'Final placement seasons'}</legend>
+      {free.length > 1 && (
+        <label className="jf-all">
+          <input type="checkbox" checked={all} disabled={disabled} ref={(el) => { if (el) el.indeterminate = some; }}
+            onChange={() => onSet(free, !all)} />
+          <span>
+            <b>Select all</b>
+            <span className="jf-hint">
+              {chosen} of {list.length} chosen{live && !all ? '. This job is published, so ticking sends it straight away' : ''}
+            </span>
+          </span>
+        </label>
+      )}
+      {sections.filter((x) => x.items.length).map((x) => [
+        x.title && <p key={x.title} className="jf-subhead">{x.title}</p>,
+        ...x.items.map((d) => (
+        <label key={d.id} className={`jf-season ${d.status ? 'on' : ''}`}>
+          <input type="checkbox" checked={d.status !== null} disabled={disabled || !free.includes(d)}
+            onChange={() => onSet([d], d.status === null)} />
+          <span>
+            <span className="jf-line">
+              <b>{d.collegeName}</b> · {d.name} ({d.year})
+              {d.universityUnit && <span className="jf-unit">University department</span>}
+            </span>
+            <span className="jf-hint">
+              {[d.collegeCity, `${d.studentCount} students`, d.courses.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}
+              {d.status === 'PENDING' && ' · waiting for the college to accept'}
+              {d.status === 'ACCEPTED' && ' · accepted'}
+              {d.status === 'DECLINED' && ' · declined by the college'}
+              {d.needsApproval && d.status === null && ' · the university approves your company first'}
+            </span>
+          </span>
+        </label>
+        )),
+      ])}
+    </fieldset>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
    ROUND CARD
 ═══════════════════════════════════════════════════════════════════════ */
 function RoundCard({
-  round: r, index: i, total, meta,
+  round: r, index: i, total, meta, sims,
   onToggle, onMove, onRemove, onUpdate,
   onDragStart, onDragOver, onDrop, isDragOver,
   onAddQ, onPatchQ, onRemoveQ,
 }: {
-  round: RoundDraft; index: number; total: number; meta: JobMeta | null;
+  round: RoundDraft; index: number; total: number; meta: JobMeta | null; sims: { id: string; title: string }[];
   onToggle: () => void; onMove: (d: -1|1) => void; onRemove: () => void;
   onUpdate: (p: Partial<RoundDraft>) => void;
   onDragStart: () => void; onDragOver: () => void; onDrop: () => void; isDragOver: boolean;
@@ -1226,7 +1371,7 @@ function RoundCard({
       <div className="jr-hd" onClick={onToggle}>
         <span className="jr-drag" onClick={(ev) => ev.stopPropagation()}>⠿</span>
         <span className="jr-num">{i + 1}</span>
-        <span className="jr-type-ico">{ROUND_ICONS[r.type]}</span>
+        <span className="jr-type-ico"><RoundIcon type={r.type} /></span>
         <div className="jr-sum">
           <div className="jr-sum-title">{r.name || ROUND_LABELS[r.type]}</div>
           <div className="jr-sum-sub">
@@ -1234,7 +1379,7 @@ function RoundCard({
             {r.durationMin && <><span className="jr-dot" /><span>{r.durationMin} min</span></>}
             {r.isElimination && <><span className="jr-dot" /><span className="jr-badge elim">Eliminating</span></>}
             {r.isOnline && <><span className="jr-dot" /><span className="jr-badge online">Online</span></>}
-            {r.type === 'VIDEO_INTERVIEW' && <><span className="jr-dot" /><span className="jr-badge vid">🎥 {r.questions.length}Q</span></>}
+            {r.type === 'VIDEO_INTERVIEW' && <><span className="jr-dot" /><span className="jr-badge vid">{r.questions.length} question{r.questions.length === 1 ? '' : 's'}</span></>}
           </div>
         </div>
         <div className="jr-tools" onClick={(ev) => ev.stopPropagation()}>
@@ -1260,7 +1405,7 @@ function RoundCard({
                   ? [{ _key: uid(), text: 'Tell us about yourself.', hint: '', type: 'intro' }]
                   : r.questions,
               })}>
-                {ROUND_TYPES.map((t) => <option key={t} value={t}>{ROUND_ICONS[t]} {ROUND_LABELS[t]}</option>)}
+                {ROUND_TYPES.map((t) => <option key={t} value={t}>{ROUND_LABELS[t]}</option>)}
               </select>
             </Fld>
           </div>
@@ -1295,8 +1440,8 @@ function RoundCard({
 
           <div>
             <div className="jr-loc-tabs">
-              <button type="button" className={`jr-loc-tab ${!r.isOnline ? 'on' : ''}`} onClick={() => onUpdate({ isOnline: false })}>📍 In-person</button>
-              <button type="button" className={`jr-loc-tab ${r.isOnline ? 'on' : ''}`} onClick={() => onUpdate({ isOnline: true })}>🌐 Online</button>
+              <button type="button" className={`jr-loc-tab ${!r.isOnline ? 'on' : ''}`} onClick={() => onUpdate({ isOnline: false })}>In person</button>
+              <button type="button" className={`jr-loc-tab ${r.isOnline ? 'on' : ''}`} onClick={() => onUpdate({ isOnline: true })}>Online</button>
             </div>
             {r.isOnline ? (
               <Fld label="Meeting link" hint="optional">
@@ -1328,10 +1473,20 @@ function RoundCard({
             </div>
           </button>
 
+          {r.type === 'WORK_SIMULATION' && (
+            <Fld label="Which simulation" req hint={sims.length ? 'Students do it in the app, and you see their work.' : 'You have no live simulation yet. Write one, and once Apli.ai approves it you can pick it here.'}>
+              <select value={r.simulationId} onChange={(ev) => onUpdate({ simulationId: ev.target.value })}>
+                <option value="">Choose one of your live simulations</option>
+                {r.simulationId && !sims.some((x) => x.id === r.simulationId) && <option value={r.simulationId}>The one already chosen</option>}
+                {sims.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+              </select>
+            </Fld>
+          )}
+
           {r.type === 'VIDEO_INTERVIEW' && (
             <div className="jr-vid">
               <div className="jr-vid-hd">
-                <div className="jr-vid-ico">🎥</div>
+                <div className="jr-vid-ico"><RoundIcon type="VIDEO_INTERVIEW" /></div>
                 <div>
                   <b>Recorded video interview questions</b>
                   <em>Candidates read, prepare, then record each answer on camera.</em>
@@ -1340,7 +1495,6 @@ function RoundCard({
               <div className="jr-vid-body">
                 <div className="jr-vid-times">
                   <div className="jr-vid-timer">
-                    <span className="jr-vid-t-ico">⏱</span>
                     <div>
                       <div className="jr-vid-t-lbl">Prep time per question</div>
                       <div className="jr-vid-t-row">
@@ -1351,7 +1505,6 @@ function RoundCard({
                     </div>
                   </div>
                   <div className="jr-vid-timer">
-                    <span className="jr-vid-t-ico">🔴</span>
                     <div>
                       <div className="jr-vid-t-lbl">Recording time per question</div>
                       <div className="jr-vid-t-row">
@@ -1401,7 +1554,7 @@ function RoundCard({
                 </button>
 
                 <p className="jr-vid-note">
-                  🕐 Candidate gets <strong>{r.prepTimeSec}s</strong> to prepare, then <strong>{r.answerTimeSec}s</strong> to record. Answers cannot be re-done. You review all videos after submission.
+                  Candidate gets <strong>{r.prepTimeSec}s</strong> to prepare, then <strong>{r.answerTimeSec}s</strong> to record. Answers cannot be re-done. You review all videos after submission.
                 </p>
               </div>
             </div>

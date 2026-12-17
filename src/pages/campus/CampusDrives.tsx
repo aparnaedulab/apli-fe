@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { toLocalInput } from '../../lib/localInput';
 import CampusLayout from './CampusLayout';
 import { ApiError } from '../../api/client';
 import { placementApi } from '../../api/campus';
@@ -494,7 +495,7 @@ function Schedule({
   onCancel: () => void;
   onDone: (fn: () => Promise<unknown>) => void;
 }) {
-  const [when, setWhen] = useState(drive.scheduledAt?.slice(0, 16) ?? '');
+  const [when, setWhen] = useState(toLocalInput(drive.scheduledAt));
   const [where, setWhere] = useState(drive.addressLine ?? '');
   const [link, setLink] = useState(drive.meetingLink ?? '');
 

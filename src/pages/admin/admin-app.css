@@ -398,3 +398,9 @@
     display: none;
   }
 }
+
+/* With a More menu the tabs never scroll: they fit, and the rest drop down. */
+.adm .sa-nav.has-more {
+  flex: 1 1 0;
+  overflow: visible;
+}

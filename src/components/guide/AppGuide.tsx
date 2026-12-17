@@ -25,7 +25,8 @@ const write = (k: string, v: string) => {
  * the current page is for. The first time someone signs in to a portal it
  * walks them through where things are; the tour can be replayed any time.
  */
-export default function AppGuide({ area: forced }: { area?: Area }) {
+/** `noTour`: someone the portal's tour is not about, such as a faculty mentor in the college portal. */
+export default function AppGuide({ area: forced, noTour = false }: { area?: Area; noTour?: boolean }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const area = forced ?? areaFor(pathname);
@@ -35,11 +36,11 @@ export default function AppGuide({ area: forced }: { area?: Area }) {
 
   // First visit to this portal by this person: the tour.
   useEffect(() => {
-    if (tourKey && !read(tourKey)) {
+    if (tourKey && !noTour && !read(tourKey)) {
       const t = window.setTimeout(() => setTouring(true), 700);
       return () => window.clearTimeout(t);
     }
-  }, [tourKey]);
+  }, [tourKey, noTour]);
 
   if (!user || !area) return null;
   const guide = GUIDES[area];

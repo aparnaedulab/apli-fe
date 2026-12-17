@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { studentJobsApi, type StudentJobDetail } from '../../api/candidate';
-import { roundIcon } from '../../api/interviewInvites';
+import RoundIcon from '../../components/RoundIcon';
 import { studentAppApi, type StudentProfile } from '../../api/studentApp';
 import { consentApi } from '../../api/consent';
 import Shell, { CompanyTile } from './Shell';
@@ -154,7 +154,7 @@ export default function JobDetail() {
                     <li key={r.id}>
                       <span className="jd-round-n">{r.order}</span>
                       <span className="jd-round-icon" aria-hidden="true">
-                        {roundIcon(r.type)}
+                        <RoundIcon type={r.type} />
                       </span>
                       <span>
                         <b>{r.name}</b>

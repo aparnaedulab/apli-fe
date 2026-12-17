@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import ApliLogo from '../../components/ApliLogo';
 import NotificationBell from '../../components/NotificationBell';
@@ -19,20 +19,34 @@ export interface NavItem {
   label: string;
   end?: boolean;
   badge?: number;
+  /** Other places this tab stands for: it is lit, and counts what is new, in any of them. */
+  also?: string[];
 }
+
+/** Whether an address belongs to a tab. */
+const inTab = (link: string | null, n: NavItem) => inSection(link, n.to, n.end) || Boolean(n.also?.some((a) => inSection(link, a)));
+const tabProps = (pathname: string, n: NavItem) =>
+  inTab(pathname, n) ? { className: 'active', 'aria-current': 'page' as const } : {};
 
 const STUDENT_NAV: NavItem[] = [
   { to: '/student', label: 'Dashboard', end: true },
   { to: '/student/simulations', label: 'Simulations' },
+  { to: '/student/learn', label: 'Learn' },
+  { to: '/student/mock-tests', label: 'Mock tests' },
+  { to: '/student/prepare', label: 'Prepare' },
   { to: '/student/certificates', label: 'Certificates' },
   { to: '/student/interviews', label: 'Interviews' },
   { to: '/student/jobs', label: 'Jobs' },
+  { to: '/student/internships', label: 'Internships' },
 ];
 
 /** The student app's frame. */
+/** Kept in the person's menu: not visited every day. */
+const STUDENT_MENU: NavItem[] = [{ to: '/student/grievances', label: 'Grievances' }];
+
 export default function Shell({ children }: { children: ReactNode }) {
   return (
-    <AppFrame nav={STUDENT_NAV} home="/student" profile="/student/profile">
+    <AppFrame nav={STUDENT_NAV} home="/student" profile="/student/profile" menu={STUDENT_MENU}>
       {children}
     </AppFrame>
   );
@@ -51,6 +65,11 @@ export interface FrameProps {
   menu?: NavItem[];
   /** Beside the person's menu: a bell, the institution being looked after. */
   extra?: ReactNode;
+  /**
+   * Many places to go: as many as fit sit across the top, the rest wait in
+   * a "More" menu at the end - however wide the screen.
+   */
+  more?: boolean;
 }
 
 export function AppFrame({
@@ -75,7 +94,7 @@ export function AppFrame({
  * menu. AppFrame wraps a page in it; the platform console, whose pages draw
  * their own body, places just this.
  */
-export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra }: FrameProps) {
+export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra, more = false }: FrameProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -85,16 +104,20 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra }: F
   const { pathname } = useLocation();
 
   // What is new in each section: its unread notifications.
-  const unreadIn = (n: NavItem) => items.filter((x) => !x.readAt && inSection(x.link, n.to, n.end));
+  const unreadIn = (n: NavItem) => items.filter((x) => !x.readAt && inTab(x.link, n));
 
   // Opening a section counts as seeing what is new there: after a moment its
   // count clears (the bell's count too).
   useEffect(() => {
     const here = [...nav, ...menuLinks]
-      .filter((n) => inSection(pathname, n.to, n.end))
+      .filter((n) => inTab(pathname, n))
       .sort((a, b) => b.to.length - a.to.length)[0];
     if (!here) return;
-    const ids = unreadIn(here).map((x) => x.id);
+    // Only what is new on this page, when the tab stands for several.
+    const at = here.also?.find((a) => inSection(pathname, a)) ?? here.to;
+    const ids = unreadIn(here)
+      .filter((x) => inSection(x.link, at, here.end))
+      .map((x) => x.id);
     if (!ids.length) return;
     const t = window.setTimeout(() => void markNotificationsRead(ids), 1500);
     return () => window.clearTimeout(t);
@@ -109,6 +132,58 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra }: F
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [open]);
+
+  // How many places fit across the top; the rest go under "More".
+  const navRef = useRef<HTMLElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(nav.length);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navKey = nav.map((n) => n.label).join('|');
+  useLayoutEffect(() => {
+    if (!more) return;
+    const box = navRef.current;
+    const ruler = measureRef.current;
+    if (!box || !ruler) return;
+    const measure = () => {
+      const widths = [...ruler.children].map((c) => (c as HTMLElement).offsetWidth);
+      const moreWidth = widths.pop() ?? 0;
+      const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+      const room = box.clientWidth - 4;
+      let used = 0;
+      let k = 0;
+      for (; k < widths.length; k++) {
+        const next = used + (k ? gap : 0) + widths[k]!;
+        const tail = k < widths.length - 1 ? gap + moreWidth : 0;
+        if (next + tail > room) break;
+        used = next;
+      }
+      setFit(k);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [more, navKey]);
+  const shown = more ? nav.slice(0, fit) : nav;
+  const hidden = more ? nav.slice(fit) : [];
+  const hiddenHere = hidden.some((n) => inTab(pathname, n));
+  const hiddenNew = hidden.reduce((s, n) => s + (n.badge ?? 0) + unreadIn(n).length, 0);
+
+  useEffect(() => setMoreOpen(false), [pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const away = (e: MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [moreOpen]);
 
   // The header gains a shadow once the page moves, as on the landing page.
   useEffect(() => {
@@ -133,21 +208,60 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra }: F
         <Link to={home} className="sa-logo" aria-label="Apli.ai, home">
           <ApliLogo />
         </Link>
-        <nav className="sa-nav" aria-label="Main">
-          {nav.map((n) => {
+        <nav className={`sa-nav ${more ? 'has-more' : ''}`} aria-label="Main" ref={navRef}>
+          {more && (
+            // An invisible copy of every tab, to know how wide each one is.
+            <div className="sa-nav-ruler" ref={measureRef} aria-hidden="true">
+              {nav.map((n) => (
+                <a key={n.to}>
+                  {n.label}
+                  {n.badge ? <span className="sa-nav-badge">9</span> : null}
+                </a>
+              ))}
+              <a>More ▾</a>
+            </div>
+          )}
+          {shown.map((n) => {
             // Waiting work the page counts itself, plus anything new here.
             const count = (n.badge ?? 0) + unreadIn(n).length;
             return (
-              <NavLink key={n.to} to={n.to} end={n.end}>
+              <Link key={n.to} to={n.to} {...tabProps(pathname, n)}>
                 {n.label}
                 {count ? (
                   <span className="sa-nav-badge" aria-label={`${count} new`}>
                     {count > 9 ? '9+' : count}
                   </span>
                 ) : null}
-              </NavLink>
+              </Link>
             );
           })}
+          {hidden.length > 0 && (
+            <div className="sa-more" ref={moreRef}>
+              <button
+                type="button"
+                className={`sa-more-btn ${hiddenHere ? 'active' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                onClick={() => setMoreOpen((v) => !v)}
+              >
+                More <span aria-hidden="true">▾</span>
+                {hiddenNew ? <span className="sa-nav-badge">{hiddenNew > 9 ? '9+' : hiddenNew}</span> : null}
+              </button>
+              {moreOpen && (
+                <div className="sa-menu sa-more-menu" role="menu">
+                  {hidden.map((n) => {
+                    const count = (n.badge ?? 0) + unreadIn(n).length;
+                    return (
+                      <Link key={n.to} to={n.to} role="menuitem" className={`sa-menu-item ${inTab(pathname, n) ? 'active' : ''}`}>
+                        {n.label}
+                        {count ? <span className="sa-nav-badge">{count > 9 ? '9+' : count}</span> : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </nav>
         {/* What the page adds, then the bell: every app tells its people what happened. */}
         <div className="sa-extra">

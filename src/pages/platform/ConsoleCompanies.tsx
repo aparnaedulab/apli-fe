@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
   companyAdminApi,
@@ -8,6 +8,7 @@ import {
   type CompanyDetail,
   type CompanyStatus,
   type CompanySummary,
+  type ReviewEntry,
 } from '../../api/admin';
 import { useAuth } from '../../auth/AuthContext';
 import ConsoleHeader from './ConsoleHeader';
@@ -15,6 +16,7 @@ import './Platform.css';
 
 const TABS: { key: CompanyStatus | 'ALL'; label: string }[] = [
   { key: 'PENDING', label: 'Waiting for review' },
+  { key: 'ON_HOLD', label: 'On hold' },
   { key: 'VERIFIED', label: 'Verified' },
   { key: 'REJECTED', label: 'Rejected' },
   { key: 'SUSPENDED', label: 'Suspended' },
@@ -47,6 +49,7 @@ export default function ConsoleCompanies() {
 
   const [list, setList] = useState<CompanySummary[] | null>(null);
   const [counts, setCounts] = useState<Partial<Record<CompanyStatus, number>>>({});
+  const [changes, setChanges] = useState(0);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -56,6 +59,7 @@ export default function ConsoleCompanies() {
       .then((r) => {
         setList(r.companies);
         setCounts(r.counts);
+        setChanges(r.changes ?? 0);
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load companies.'));
   }, [tab]);
@@ -91,14 +95,15 @@ export default function ConsoleCompanies() {
     <div className="console">
       <ConsoleHeader />
 
-      <main className="console-main">
+      <main className="console-main co-page">
+        <div className="co-left">
         <section className="console-hero">
           <div>
             <p className="eyebrow">Companies</p>
             <h1>Who may hire here.</h1>
             <p className="console-lede">
-              {counts.PENDING
-                ? `${counts.PENDING} waiting for review · ${counts.VERIFIED ?? 0} verified · ${total} in all`
+              {counts.PENDING || changes
+                ? `${[counts.PENDING ? `${counts.PENDING} waiting for review` : '', changes ? `${changes} asking to change their details` : ''].filter(Boolean).join(' · ')} · ${counts.VERIFIED ?? 0} verified · ${total} in all`
                 : `Nothing waiting · ${counts.VERIFIED ?? 0} verified · ${total} in all`}
             </p>
           </div>
@@ -116,7 +121,9 @@ export default function ConsoleCompanies() {
                 onClick={() => setTab(t.key)}
               >
                 {t.label}
-                <span className="seg-count">{t.key === 'ALL' ? total : (counts[t.key] ?? 0)}</span>
+                <span className="seg-count">
+                  {t.key === 'ALL' ? total : (counts[t.key] ?? 0) + (t.key === 'PENDING' ? changes : 0)}
+                </span>
               </button>
             ))}
           </div>
@@ -137,12 +144,16 @@ export default function ConsoleCompanies() {
 
         {error && <p className="status-error">{error}</p>}
 
-        <div className={`co-split ${selectedId ? 'has-detail' : ''}`}>
+        <div className="co-split">
           <ul className="co-list">
             {list === null && <li className="co-empty">Loading…</li>}
             {list && shown.length === 0 && (
               <li className="co-empty">
-                {tab === 'PENDING' ? 'Nobody is waiting. New sign-ups appear here.' : 'No companies here.'}
+                {tab === 'PENDING'
+                  ? 'Nobody is waiting. New sign-ups appear here.'
+                  : tab === 'ON_HOLD'
+                    ? 'Nobody is on hold. Companies you ask to fix something wait here until they send it again.'
+                    : 'No companies here.'}
               </li>
             )}
             {shown.map((c) => (
@@ -157,6 +168,8 @@ export default function ConsoleCompanies() {
                   </span>
                   <span className="co-meta">
                     <StatusPill status={c.status} />
+                    {c.resent && c.status === 'PENDING' && <small className="co-change-flag">Sent again</small>}
+                    {c.changeRequested && <small className="co-change-flag">Change asked</small>}
                     <small>{c.appliedAt ? `Applied ${date(c.appliedAt)}` : `Added ${date(c.createdAt)}`}</small>
                   </span>
                 </button>
@@ -164,7 +177,11 @@ export default function ConsoleCompanies() {
             ))}
           </ul>
 
-          {selectedId && (
+        </div>
+        </div>
+
+        <div className="co-right">
+          {selectedId ? (
             <CompanyPanel
               key={selectedId}
               id={selectedId}
@@ -173,6 +190,8 @@ export default function ConsoleCompanies() {
                 load();
               }}
             />
+          ) : (
+            <GuidePanel counts={counts} onTab={setTab} />
           )}
         </div>
       </main>
@@ -185,6 +204,7 @@ function StatusPill({ status }: { status: CompanyStatus }) {
     PENDING: ['pill-hold', 'Waiting'],
     VERIFIED: ['pill-pass', 'Verified'],
     REJECTED: ['pill-stop', 'Rejected'],
+    ON_HOLD: ['pill-hold', 'On hold'],
     SUSPENDED: ['pill-stop', 'Suspended'],
   };
   const [cls, label] = map[status];
@@ -196,53 +216,93 @@ function StatusPill({ status }: { status: CompanyStatus }) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Quick checks a reviewer would do by hand. Hints, not verdicts: a real
- * company can use a gmail address, and a missing GSTIN may just be an
- * unfinished profile. They say where to look, and the person decides.
+ * The right side with nothing selected: how this tab works, and the rules
+ * that decide what a company is asked when it signs up.
  */
-function checksFor(c: CompanyDetail) {
-  const host = (() => {
-    try {
-      return c.website ? new URL(c.website).hostname.replace(/^www\./, '') : null;
-    } catch {
-      return null;
-    }
-  })();
-  const owner = c.members.find((m) => m.roleKey === 'company.owner') ?? c.members[0];
-  const domain = owner?.user.email.split('@')[1]?.toLowerCase() ?? null;
-  const freeMail = domain ? /^(gmail|yahoo|outlook|hotmail|rediffmail|proton|icloud)\./.test(domain) : false;
+function GuidePanel({ counts, onTab }: { counts: Partial<Record<CompanyStatus, number>>; onTab: (t: CompanyStatus) => void }) {
+  const { can } = useAuth();
+  return (
+    <aside className="co-panel co-guide" aria-label="How to use this tab">
+      <section className="co-guide-card">
+        <h3>Registration rules</h3>
+        <p className="muted">Which numbers each kind of business must give, which fields the sign-up form shows, and any questions you add to it.</p>
+        <Link to="/platform/companies/registration" className="btn btn-secondary btn-sm">
+          Open registration rules
+        </Link>
+      </section>
 
-  return [
-    {
-      label: 'Website',
-      ok: Boolean(host),
-      text: host ? host : 'No website given',
-    },
-    {
-      label: 'Sign-up email matches the website',
-      ok: Boolean(host && domain && (domain === host || domain.endsWith(`.${host}`) || host.endsWith(`.${domain}`))),
-      text: !domain ? 'No one has signed up yet' : freeMail ? `Uses a personal address (${domain})` : domain,
-    },
-    {
-      label: 'GSTIN',
-      ok: Boolean(c.gstin && /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(c.gstin)),
-      text: c.gstin ? (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(c.gstin) ? c.gstin : `${c.gstin} - not the usual 15-character shape`) : 'Not given',
-    },
-    {
-      label: 'CIN',
-      ok: Boolean(c.cin && /^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(c.cin)),
-      text: c.cin ? (/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(c.cin) ? c.cin : `${c.cin} - not the usual 21-character shape`) : 'Not given (only registered companies have one)',
-    },
-  ];
+      <h2>How to use this tab</h2>
+      <ol className="co-guide-steps">
+        <li>
+          <strong>Pick a company on the left.</strong>
+          <span>Start with <button type="button" className="link-btn" onClick={() => onTab('PENDING')}>Waiting for review</button>{counts.PENDING ? ` (${counts.PENDING})` : ''}. Its details open here.</span>
+        </li>
+        <li>
+          <strong>Read the checks.</strong>
+          <span>They catch typos, made-up numbers and copies of another company. Use the links to look the numbers up on the government sites.</span>
+        </li>
+        <li>
+          <strong>Decide, at the bottom.</strong>
+          <span>
+            <b>Verify</b> lets them post roles. <b>Put on hold</b> asks them to fix something: they can sign in only to correct their sign-up and send it again.{' '}
+            <b>Reject</b> is final. Hold and reject need a message.
+          </span>
+        </li>
+        <li>
+          <strong>The company is told.</strong>
+          <span>Everyone at the company gets your message by email and in the app. The history keeps every decision and reply.</span>
+        </li>
+        <li>
+          <strong>Sent again?</strong>
+          <span>A company that fixed its details comes back to Waiting for review, marked <em>Sent again</em>, with what it changed.</span>
+        </li>
+      </ol>
+
+
+      {!can('company:verify') && <p className="co-note">Your role can see companies but not decide on them.</p>}
+    </aside>
+  );
 }
+
+type Action = { status: CompanyStatus; label: string; needs: boolean; hint: string; danger?: boolean };
+
+/** What each decision is called from where the company stands, and whether it needs a message. */
+function actionFor(to: CompanyStatus, from: CompanyStatus): Action {
+  switch (to) {
+    case 'VERIFIED':
+      return {
+        status: to,
+        label: from === 'SUSPENDED' ? 'Reinstate' : from === 'REJECTED' ? 'Verify after all' : 'Verify',
+        needs: false,
+        hint: 'Optional: a welcome note, or anything they should know.',
+      };
+    case 'ON_HOLD':
+      return { status: to, label: 'Put on hold', needs: true, hint: 'Say exactly what to fix or send, e.g. “Your registered name does not match your CIN.”' };
+    case 'REJECTED':
+      return { status: to, label: 'Reject', needs: true, hint: 'Say why. This is final, so be clear.', danger: true };
+    case 'SUSPENDED':
+      return { status: to, label: 'Suspend', needs: false, hint: 'Optional: why, and what would bring them back.', danger: true };
+    default:
+      return { status: to, label: to, needs: false, hint: '' };
+  }
+}
+
+const FALLBACK_NEXT: Record<CompanyStatus, CompanyStatus[]> = {
+  PENDING: ['VERIFIED', 'ON_HOLD', 'REJECTED'],
+  ON_HOLD: ['VERIFIED', 'REJECTED'],
+  REJECTED: ['VERIFIED'],
+  VERIFIED: ['SUSPENDED'],
+  SUSPENDED: ['VERIFIED'],
+};
 
 function CompanyPanel({ id, onClose, onDecided }: { id: string; onClose: () => void; onDecided: () => void }) {
   const { can } = useAuth();
   const [c, setC] = useState<CompanyDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rejecting, setRejecting] = useState<CompanyStatus | null>(null);
-  const [reason, setReason] = useState('');
+  const [action, setAction] = useState<Action | null>(null);
+  const [message, setMessage] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
 
   const load = useCallback(() => {
     companyAdminApi
@@ -253,14 +313,16 @@ function CompanyPanel({ id, onClose, onDecided }: { id: string; onClose: () => v
 
   useEffect(load, [load]);
 
-  async function decide(status: CompanyStatus, why?: string) {
+  async function decide() {
+    if (!action) return;
     setBusy(true);
     setError(null);
     try {
-      await companyAdminApi.decide(id, status, why);
+      await companyAdminApi.decide(id, action.status, message.trim() || undefined);
       setC(await companyAdminApi.get(id));
-      setRejecting(null);
-      setReason('');
+      setSaved(`${action.label} saved. The company has been told.`);
+      setAction(null);
+      setMessage('');
       onDecided();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not save that decision.');
@@ -278,150 +340,320 @@ function CompanyPanel({ id, onClose, onDecided }: { id: string; onClose: () => v
   }
 
   const mayDecide = can('company:verify');
-  const checks = checksFor(c);
+  const checks = c.checks ?? [];
+  const log = c.reviewLog ?? [];
+  const last = log.at(-1);
+  const resent = c.status === 'PENDING' && last?.kind === 'resubmitted' ? last : null;
+  const actions = (c.nextStatuses ?? FALLBACK_NEXT[c.status]).map((s) => actionFor(s, c.status));
+  const reach = c.members.filter((m) => m.user.isActive).length;
 
   return (
-    <aside className="co-panel ob-in" aria-label={`${c.name} details`}>
-      <div className="co-panel-head">
-        <div>
-          <h2>{c.name}</h2>
-          <p className="muted">
-            {c.legalName && c.legalName !== c.name ? `${c.legalName} · ` : ''}
-            {c.industry?.name ?? (c.industryOther ? `${c.industryOther} — not on the list yet` : 'Industry not given')}
-          </p>
+    <aside className="co-panel co-panel-full ob-in" aria-label={`${c.name} details`}>
+      <div className="co-panel-scroll">
+        <div className="co-panel-head">
+          <div>
+            <h2>{c.name}</h2>
+            <p className="muted">
+              {c.legalName && c.legalName !== c.name ? `${c.legalName} · ` : ''}
+              {c.industry?.name ?? (c.industryOther ? `${c.industryOther} — not on the list yet` : 'Industry not given')}
+            </p>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close and show how to use this tab">
+            ×
+          </button>
         </div>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-          ×
-        </button>
-      </div>
 
-      <div className="co-status">
-        <StatusPill status={c.status} />
-        <span className="muted">
-          {c.appliedAt ? `Applied ${date(c.appliedAt)}` : 'Added by the platform team'}
-          {c.reviewedAt ? ` · reviewed ${date(c.reviewedAt)}` : ''}
-        </span>
-      </div>
-      {c.status === 'REJECTED' && c.rejectionReason && <p className="notice notice-stop">Rejected: {c.rejectionReason}</p>}
+        <div className="co-status">
+          <StatusPill status={c.status} />
+          <span className="muted">
+            {c.appliedAt ? `Applied ${date(c.appliedAt)}` : 'Added by the platform team'}
+            {c.reviewedAt ? ` · reviewed ${date(c.reviewedAt)}` : ''}
+          </span>
+        </div>
 
-      {c.industryOther && mayDecide && <IndustrySuggestion company={c} onDone={load} />}
+        {saved && <p className="notice notice-pass" role="status">{saved}</p>}
 
-      <h3 className="co-h">Checks</h3>
-      <ul className="co-checks">
-        {checks.map((k) => (
-          <li key={k.label} className={k.ok ? 'is-ok' : 'is-warn'}>
-            <span aria-hidden="true">{k.ok ? '✓' : '!'}</span>
-            <span>
-              <strong>{k.label}</strong>
-              <small>{k.text}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
+        {c.rejectionReason && c.status !== 'VERIFIED' && c.status !== 'PENDING' && (
+          <p className={`notice ${c.status === 'ON_HOLD' ? 'co-held' : 'notice-stop'}`}>
+            <strong>{c.status === 'ON_HOLD' ? 'Waiting on them. You asked: ' : c.status === 'REJECTED' ? 'Rejected: ' : 'Suspended: '}</strong>
+            {c.rejectionReason}
+          </p>
+        )}
 
-      <h3 className="co-h">Profile</h3>
-      <dl className="co-facts">
-        <Fact label="Website" value={c.website ? <a href={c.website} target="_blank" rel="noreferrer noopener">{c.website}</a> : null} />
-        <Fact label="Careers page" value={c.careersUrl ? <a href={c.careersUrl} target="_blank" rel="noreferrer noopener">{c.careersUrl}</a> : null} />
-        <Fact label="LinkedIn" value={c.linkedinUrl ? <a href={c.linkedinUrl} target="_blank" rel="noreferrer noopener">{c.linkedinUrl}</a> : null} />
-        <Fact label="Size" value={c.sizeBand ? `${SIZE[c.sizeBand]} people` : null} />
-        <Fact label="Founded" value={c.foundedYear} />
-        <Fact label="Head office" value={[c.city, c.state, c.pincode].filter(Boolean).join(', ') || null} />
-        <Fact label="Simulations" value={c._count.workSimulations} />
-      </dl>
-      {c.about && <p className="co-about">{c.about}</p>}
+        {resent && (
+          <section className="co-resent">
+            <h3 className="co-h">They sent it again</h3>
+            <p>
+              <span className="muted">{resent.byName}, {date(resent.at)}</span>
+              {resent.message ? <> · “{resent.message}”</> : null}
+            </p>
+            <p>
+              {resent.changed?.length ? (
+                <>Changed: <strong>{resent.changed.join(', ')}</strong></>
+              ) : (
+                <span className="muted">Nothing on the form changed.</span>
+              )}
+            </p>
+          </section>
+        )}
 
-      <h3 className="co-h">People</h3>
-      {c.members.length === 0 && c.invites.length === 0 ? (
-        <p className="muted">No one yet.</p>
-      ) : (
-        <ul className="co-people">
-          {c.members.map((m) => (
-            <li key={m.id}>
-              <strong>{m.user.fullName}</strong>
-              <small>
-                {m.user.email} · {m.roleName.toLowerCase()}
-              </small>
-            </li>
-          ))}
-          {c.invites.map((i) => (
-            <li key={i.id}>
-              <strong>{i.invitedName || i.email}</strong>
-              <small>invited · {i.email}</small>
+        {c.registrationChange && (
+          <ChangeRequest
+            company={c}
+            mayDecide={mayDecide}
+            onDone={() => {
+              load();
+              onDecided();
+            }}
+          />
+        )}
+
+        {c.industryOther && mayDecide && <IndustrySuggestion company={c} onDone={load} />}
+
+        <h3 className="co-h">Checks</h3>
+        <p className="co-checks-note">
+          Worked out automatically. They catch typos, invented numbers and copies of another company, but nobody has
+          confirmed these with the government yet - use the links to look them up before you verify.
+        </p>
+        <ul className="co-checks">
+          {checks.map((k) => (
+            <li key={k.key} className={`is-${k.level}`}>
+              <span aria-hidden="true">{k.level === 'ok' ? '✓' : k.level === 'stop' ? '✕' : '!'}</span>
+              <span>
+                <strong>
+                  {k.label}
+                  <em className="co-check-level">{k.level === 'ok' ? 'Looks right' : k.level === 'stop' ? 'Problem' : 'Check this'}</em>
+                </strong>
+                <small>{k.text}</small>
+                {k.lookup && (
+                  <a href={k.lookup.url} target="_blank" rel="noreferrer noopener" className="co-check-link">
+                    {k.lookup.label} ↗
+                  </a>
+                )}
+              </span>
             </li>
           ))}
         </ul>
-      )}
 
-      {error && <p className="step-error">{error}</p>}
+        <h3 className="co-h">Profile</h3>
+        <dl className="co-facts">
+          <Fact label="Website" value={c.website ? <a href={c.website} target="_blank" rel="noreferrer noopener">{c.website}</a> : null} />
+          <Fact label="Careers page" value={c.careersUrl ? <a href={c.careersUrl} target="_blank" rel="noreferrer noopener">{c.careersUrl}</a> : null} />
+          <Fact label="LinkedIn" value={c.linkedinUrl ? <a href={c.linkedinUrl} target="_blank" rel="noreferrer noopener">{c.linkedinUrl}</a> : null} />
+          <Fact label="Size" value={c.sizeBand ? `${SIZE[c.sizeBand]} people` : null} />
+          <Fact label="Founded" value={c.foundedYear} />
+          <Fact label="Kind of business" value={c.businessTypeName ?? c.businessType} />
+          <Fact label="Head office" value={[c.address, c.city, c.state, c.pincode].filter(Boolean).join(', ') || null} />
+          <Fact label="Simulations" value={c._count.workSimulations} />
+        </dl>
+        {c.about && <p className="co-about">{c.about}</p>}
 
-      {mayDecide && (
-        <div className="co-actions">
-          {rejecting ? (
+        {c.answers && c.answers.length > 0 && (
+          <>
+            <h3 className="co-h">Answers at sign-up</h3>
+            <dl className="co-facts">
+              {c.answers.map((x) => (
+                <Fact key={x.key} label={x.label} value={x.value} />
+              ))}
+            </dl>
+          </>
+        )}
+
+        <h3 className="co-h">People</h3>
+        {c.members.length === 0 && c.invites.length === 0 ? (
+          <p className="muted">No one yet.</p>
+        ) : (
+          <ul className="co-people">
+            {c.members.map((m) => (
+              <li key={m.id}>
+                <strong>{m.user.fullName}</strong>
+                <small>
+                  {m.user.email} · {m.roleName.toLowerCase()}
+                </small>
+              </li>
+            ))}
+            {c.invites.map((i) => (
+              <li key={i.id}>
+                <strong>{i.invitedName || i.email}</strong>
+                <small>invited · {i.email}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h3 className="co-h">History</h3>
+        <History log={log} />
+      </div>
+
+      {mayDecide ? (
+        <div className="co-decide">
+          {error && <p className="step-error">{error}</p>}
+          {action ? (
             <div className="co-reject ob-in">
               <label className="f">
                 <span className="f-label">
-                  {rejecting === 'REJECTED' ? 'Why is it being rejected?' : 'Why is it being suspended?'}
-                  {rejecting === 'SUSPENDED' && <span className="f-optional">optional</span>}
+                  Message to {c.name}
+                  {!action.needs && <span className="f-optional">optional</span>}
                 </span>
                 <textarea
                   className="input"
-                  rows={3}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder={rejecting === 'REJECTED' ? 'The company is shown this, so say what would change your mind.' : ''}
+                  rows={4}
+                  maxLength={2000}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={action.hint}
                   autoFocus
                 />
               </label>
+              <p className="co-note">
+                Emailed to {reach === 1 ? 'the 1 person' : `all ${reach} people`} at the company and shown in their app
+                {action.status === 'ON_HOLD' ? '. They can sign in only to fix their sign-up and send it again.' : '.'}
+              </p>
               <div className="new-course-actions">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRejecting(null)}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAction(null); setError(null); }}>
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm co-danger"
-                  disabled={busy || (rejecting === 'REJECTED' && !reason.trim())}
-                  onClick={() => decide(rejecting, reason.trim() || undefined)}
+                  className={`btn btn-primary btn-sm ${action.danger ? 'co-danger' : ''}`}
+                  disabled={busy || (action.needs && !message.trim())}
+                  onClick={() => void decide()}
                 >
-                  {rejecting === 'REJECTED' ? 'Reject company' : 'Suspend company'}
+                  {busy ? 'Saving…' : `${action.label} and send`}
                 </button>
               </div>
             </div>
           ) : (
-            <>
-              {(c.status === 'PENDING' || c.status === 'REJECTED') && (
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide('VERIFIED')}>
-                  {c.status === 'REJECTED' ? 'Verify after all' : 'Verify company'}
+            <div className="co-decide-row">
+              {actions.map((a, i) => (
+                <button
+                  key={a.status}
+                  type="button"
+                  className={`btn ${i === 0 && a.status === 'VERIFIED' ? 'btn-primary' : 'btn-secondary'} ${a.danger ? 'co-btn-danger' : ''}`}
+                  disabled={busy}
+                  onClick={() => { setAction(a); setSaved(null); setError(null); }}
+                >
+                  {a.label}
                 </button>
-              )}
-              {c.status === 'PENDING' && (
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setRejecting('REJECTED')}>
-                  Reject
-                </button>
-              )}
-              {c.status === 'VERIFIED' && (
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setRejecting('SUSPENDED')}>
-                  Suspend
-                </button>
-              )}
-              {c.status === 'SUSPENDED' && (
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => decide('VERIFIED')}>
-                  Reinstate
-                </button>
-              )}
+              ))}
               <p className="co-note">
                 {c.status === 'PENDING'
-                  ? 'Verifying lets them post roles. Each college still approves every role before its students see it.'
-                  : c.status === 'VERIFIED'
-                    ? 'Suspending stops them posting anywhere. Their existing roles and applications stay on record.'
-                    : ''}
+                  ? 'Verifying lets them post roles; each college still approves every role. Hold asks them to fix something.'
+                  : c.status === 'ON_HOLD'
+                    ? 'Waiting for them to fix their sign-up. You can still verify or reject now.'
+                    : c.status === 'VERIFIED'
+                      ? 'Suspending stops them posting anywhere. Their roles and applications stay on record.'
+                      : ''}
               </p>
-            </>
+            </div>
           )}
         </div>
+      ) : (
+        <div className="co-decide">
+          <p className="co-note">Your role can see companies but not verify them.</p>
+        </div>
       )}
-      {!mayDecide && <p className="co-note">Your role can see companies but not verify them.</p>}
     </aside>
+  );
+}
+
+const LOG_LABEL: Record<CompanyStatus, string> = {
+  VERIFIED: 'Verified',
+  ON_HOLD: 'Put on hold',
+  REJECTED: 'Rejected',
+  SUSPENDED: 'Suspended',
+  PENDING: 'Back to review',
+};
+
+/** Every decision and every time the company sent its details again, newest first. */
+function History({ log }: { log: ReviewEntry[] }) {
+  if (log.length === 0) return <p className="muted">No decisions yet.</p>;
+  return (
+    <ol className="co-history">
+      {[...log].reverse().map((e, i) => (
+        <li key={`${e.at}-${i}`} className={`is-${e.kind === 'resubmitted' ? 'them' : (e.status ?? '').toLowerCase()}`}>
+          <strong>{e.kind === 'resubmitted' ? 'Sent again by the company' : LOG_LABEL[e.status ?? 'PENDING']}</strong>
+          <small className="muted">
+            {e.byName} · {new Date(e.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+          </small>
+          {e.message && <p>“{e.message}”</p>}
+          {e.changed && e.changed.length > 0 && <small>Changed: {e.changed.join(', ')}</small>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The company asked to change what was verified: old beside new, its reason, and the decision. */
+function ChangeRequest({ company, mayDecide, onDone }: { company: CompanyDetail; mayDecide: boolean; onDone: () => void }) {
+  const change = company.registrationChange!;
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const rows: [string, string | null, string | undefined][] = [
+    ['Name students see', company.name, change.name],
+    ['Registered name', company.legalName, change.legalName],
+    ['Kind of business', company.businessTypeName ?? company.businessType, change.businessType],
+    ['GSTIN', company.gstin, change.gstin],
+    ['CIN', company.cin, change.cin],
+    ['LLPIN', company.llpin, change.llpin],
+    ['PAN', company.pan, change.pan],
+    ['Udyam number', company.udyam, change.udyam],
+    ['Registration number', company.registrationNo, change.registrationNo],
+    ['Foreign registration', company.foreignRegNo, change.foreignRegNo],
+  ];
+
+  async function decide(approve: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      await companyAdminApi.decideChange(company.id, approve, note.trim() || undefined);
+      onDone();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not save that decision.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="co-change">
+      <h3 className="co-h">They asked to change their registration details</h3>
+      <dl className="co-facts">
+        {rows
+          .filter(([, , next]) => next)
+          .map(([label, now, next]) => (
+            <Fact key={label} label={label} value={<><s className="muted">{now || 'none'}</s> → <strong>{next}</strong></>} />
+          ))}
+      </dl>
+      <p>
+        <span className="muted">
+          {change.requestedBy}, {date(change.requestedAt)}:
+        </span>{' '}
+        “{change.reason}”
+      </p>
+      {mayDecide && (
+        <>
+          <textarea
+            className="input"
+            rows={2}
+            value={note}
+            placeholder="Note to the company (needed to decline, e.g. what to send instead)"
+            onChange={(e) => setNote(e.target.value)}
+          />
+          {error && <p className="notice notice-stop">{error}</p>}
+          <div className="co-change-actions">
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void decide(true)}>
+              Accept the change
+            </button>
+            <button type="button" className="btn" disabled={busy || !note.trim()} onClick={() => void decide(false)}>
+              Decline
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -466,31 +698,35 @@ function IndustrySuggestion({ company, onDone }: { company: CompanyDetail; onDon
   }
 
   return (
-    <div className="notice">
+    <div className="notice co-industry">
       <p>
         <strong>Industry not on the list.</strong> They said: &ldquo;{company.industryOther}&rdquo;
       </p>
       {error && <p className="alert alert-error">{error}</p>}
-      <div className="btn-row">
-        <button type="button" className="btn btn-primary" onClick={() => resolve()} disabled={busy}>
-          Add it to the list
-        </button>
-        <select value={chosen} onChange={(e) => setChosen(e.target.value)} disabled={busy || !industries}>
-          <option value="">Or use one we already have…</option>
-          {(industries ?? []).map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => resolve(chosen)}
-          disabled={busy || !chosen}
-        >
-          Use that one
-        </button>
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => resolve()} disabled={busy}>
+        Add “{company.industryOther}” to the list
+      </button>
+      <div className="co-industry-or">
+        <label htmlFor={`industry-${company.id}`}>Or use one we already have</label>
+        <div className="co-industry-pick">
+          <select
+            id={`industry-${company.id}`}
+            className="input co-select"
+            value={chosen}
+            onChange={(e) => setChosen(e.target.value)}
+            disabled={busy || !industries}
+          >
+            <option value="">{industries ? 'Choose an industry…' : 'Loading…'}</option>
+            {(industries ?? []).map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => resolve(chosen)} disabled={busy || !chosen}>
+            Use that one
+          </button>
+        </div>
       </div>
     </div>
   );

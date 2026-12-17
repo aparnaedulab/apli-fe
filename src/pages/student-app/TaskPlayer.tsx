@@ -1,8 +1,9 @@
+import MediaGallery from '../../components/media/MediaGallery';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { LEVEL_LABEL, studentAppApi, type SimulationDetail } from '../../api/studentApp';
-import { videoEmbed, type StudentPage } from '../../api/taskPages';
+import { opensInBrowser, videoEmbed, type StudentPage } from '../../api/taskPages';
 import Shell, { CompanyTile } from './Shell';
 import { HandIn } from './Simulations';
 import QuickCheck from './QuickCheck';
@@ -294,7 +295,7 @@ export default function TaskPlayer() {
                 // A test can be taken again any time, except while the work is with a reviewer.
                 canAnswer={Boolean(run) && status !== 'IN_REVIEW'}
                 busy={busy === step.page.id}
-                onSubmit={(answers) => act(step.page!.id, () => studentAppApi.answerCheck(slug, task.id, step.page!.id, answers))}
+                onSubmit={(answers, trace) => act(step.page!.id, () => studentAppApi.answerCheck(slug, task.id, step.page!.id, answers, trace))}
                 onReveal={() => act(step.page!.id, () => studentAppApi.revealCheck(slug, task.id, step.page!.id))}
                 onSend={(attempt) => act(step.page!.id, () => studentAppApi.sendCheck(slug, task.id, step.page!.id, attempt))}
               />
@@ -367,6 +368,8 @@ export default function TaskPlayer() {
                     <h2 className="tp-intro-title">Before you start</h2>
                     <p className="tp-lead">{task.brief}</p>
                   </div>
+                  {/* The company's own walk-through of this task, with what each part shows. */}
+                  <MediaGallery items={task.media ?? []} title={task.media?.some((m) => m.kind === 'video') ? 'Watch first' : 'Pictures for this task'} />
                   <div className="tp-two">
                     {task.learn.length > 0 && (
                       <div className="sa-pt-learn">
@@ -450,7 +453,7 @@ export default function TaskPlayer() {
                       Read the full instructions again
                     </button>
                   </div>
-                  {canWork && !task.done && <HandInHow kinds={task.handInKinds} />}
+                  {canWork && !task.done && <HandInHow kinds={task.handInKinds} fileTypes={task.fileTypes} />}
                   {unanswered.length > 0 && canWork ? (
                     <div className="tp-blocked">
                       <b>Answer the quick check{unanswered.length === 1 ? '' : 's'} first.</b>
@@ -464,6 +467,8 @@ export default function TaskPlayer() {
                     <HandIn
                       key={task.id}
                       kinds={task.handInKinds}
+                      fileTypes={task.fileTypes}
+                      upload={(f) => studentAppApi.upload(f, slug, task.id)}
                       initial={task.handedIn}
                       busy={busy === 'handin'}
                       errors={fieldErrors}
@@ -486,7 +491,13 @@ export default function TaskPlayer() {
                         </a>
                       )}
                       {task.handedIn.fileUrl && (
-                        <a href={task.handedIn.fileUrl} target="_blank" rel="noreferrer" className="sa-link is-small">
+                        <a
+                          href={task.handedIn.fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="sa-link is-small"
+                          download={opensInBrowser(task.handedIn.fileUrl) ? undefined : (task.handedIn.fileName ?? true)}
+                        >
                           File: {task.handedIn.fileName ?? 'attached'} ↗
                         </a>
                       )}

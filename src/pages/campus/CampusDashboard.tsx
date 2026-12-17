@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import CampusLayout from './CampusLayout';
 import { campusApi, type CampusOverview } from '../../api/campus';
 import { ApiError } from '../../api/client';
@@ -22,7 +22,13 @@ function partOfDay(): string {
 }
 
 export default function CampusDashboard() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
+  // A teacher who is only a faculty mentor has no placement dashboard: their desk is their mentees.
+  if (can('internship:mentor') && !can('student:read')) return <Navigate to="/campus/mentees" replace />;
+  return <PlacementDashboard user={user} />;
+}
+
+function PlacementDashboard({ user }: { user: ReturnType<typeof useAuth>['user'] }) {
   const [data, setData] = useState<CampusOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 

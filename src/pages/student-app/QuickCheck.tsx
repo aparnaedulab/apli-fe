@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTestTrace, type Trace } from '../../lib/testTrace';
 import type { Answers, CheckTry, MarkedCheck, StudentPage, StudentQuestion } from '../../api/taskPages';
 import TestIntro, { KINDS, kindOf } from './TestIntro';
 import { Choice, LETTERS, Order, Sort, Written } from './QuestionInputs';
@@ -55,7 +56,7 @@ export default function QuickCheck({
   company: string;
   canAnswer: boolean;
   busy: boolean;
-  onSubmit: (answers: Answers) => Promise<boolean>;
+  onSubmit: (answers: Answers, trace: Trace) => Promise<boolean>;
   onReveal: () => Promise<boolean>;
   onSend: (attempt: number) => Promise<boolean>;
 }) {
@@ -64,6 +65,8 @@ export default function QuickCheck({
   const [at, setAt] = useState(0);
   // The onboarding comes first, unless they have already answered this test.
   const [intro, setIntro] = useState(!marked);
+  // What the screen notes as they answer: time per question, changes, skips, time away.
+  const trace = useTestTrace({ paged: true });
 
   const q = page.questions[at]!;
   const total = page.questions.length;
@@ -74,12 +77,22 @@ export default function QuickCheck({
   const locked = Boolean(result) || !canAnswer;
   const kind = KINDS.find((k) => k.key === kindOf(q))!;
 
-  const set = (qid: string, value: number[] | string) => setAnswers((a) => ({ ...a, [qid]: value }));
+  const set = (qid: string, value: number[] | string) => {
+    const x = page.questions.find((y) => y.id === qid);
+    // A pick-one is noted as the option itself, so a changed answer can be judged.
+    const noted = typeof value === 'string' ? undefined : x?.kind === 'choice' && !x.multiple ? value[0] : value;
+    trace.answer(qid, noted, typeof value === 'string' ? value.trim().length > 0 : value.length > 0);
+    setAnswers((a) => ({ ...a, [qid]: value }));
+  };
+  useEffect(() => {
+    if (!intro && !reviewing) trace.focus(q.id);
+  }, [intro, reviewing, q.id, trace]);
   const graded = page.questions.some((x) => x.kind !== 'text');
   // The right answers are drawn only once the student has asked to see them.
   const solution = result?.revealed ? r?.solution : undefined;
 
   function again() {
+    trace.reset();
     setReviewing(false);
     setAnswers({});
     setAt(0);
@@ -89,7 +102,7 @@ export default function QuickCheck({
     // An order question left as shown is still an answer.
     const full = { ...answers };
     for (const x of page.questions) if (x.kind === 'order' && !full[x.id]) full[x.id] = orderOf(x, answers);
-    if (await onSubmit(full)) {
+    if (await onSubmit(full, trace.snapshot())) {
       setAnswers(full);
       setReviewing(true);
       setAt(0);
@@ -123,7 +136,17 @@ export default function QuickCheck({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (intro) return <TestIntro page={page} onStart={() => setIntro(false)} again={Object.keys(answers).length > 0} />;
+  if (intro)
+    return (
+      <TestIntro
+        page={page}
+        onStart={() => {
+          trace.reset();
+          setIntro(false);
+        }}
+        again={Object.keys(answers).length > 0}
+      />
+    );
 
   const stateOf = (x: StudentQuestion) => {
     const res = result?.questions[x.id];

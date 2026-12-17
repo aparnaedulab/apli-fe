@@ -32,6 +32,45 @@ export interface ReadinessView {
   plan: { focus: { area: AreaKey; label: string; score: number }[]; tasks: PlanTask[] } | null;
   practice: { attempts: number; accuracy: number | null };
   upcoming: UpcomingRound[];
+  /** Readiness from results: practice, tests, discussions and checks - not the self-rating. */
+  measured: MeasuredReadiness;
+}
+
+export interface ReadinessStep {
+  title: string;
+  why: string;
+  to: string;
+  action: string;
+}
+
+export interface MeasuredArea {
+  key: 'aptitude' | 'subject' | 'communication' | 'work' | 'interview';
+  label: string;
+  /** Null when there is not enough to go on yet. */
+  score: number | null;
+  basis: string;
+  step: ReadinessStep;
+}
+
+export interface CompanyReadiness {
+  jobId: string;
+  company: string;
+  role: string;
+  applied: boolean;
+  score: number | null;
+  parts: { label: string; score: number | null }[];
+  unmeasured: string[];
+  missingSkills: string[];
+  next: ReadinessStep;
+}
+
+export interface MeasuredReadiness {
+  overall: number | null;
+  areas: MeasuredArea[];
+  measuredCount: number;
+  next: ReadinessStep;
+  companies: CompanyReadiness[];
+  disclaimer: string;
 }
 
 export interface AptitudeOverview {

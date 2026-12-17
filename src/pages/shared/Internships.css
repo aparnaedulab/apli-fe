@@ -295,3 +295,35 @@
     max-height: none;
   }
 }
+
+/* Picking rows to give them one faculty mentor. */
+.int-pick {
+  width: 36px;
+}
+.int-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-2);
+}
+.int-bulk select {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  min-width: 280px;
+}
+.int-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--pass-soft);
+  color: var(--ink);
+  font-size: 14px;
+}

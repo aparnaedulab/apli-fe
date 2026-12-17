@@ -8,6 +8,8 @@ interface RequireAuthProps {
   roles?: Role[];
   /** The platform console: operations accounts with no institution of their own. */
   platform?: boolean;
+  /** Also open to content authors - only the Tests screen is. */
+  authors?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ interface RequireAuthProps {
  * the wrong role is a refusal rather than a redirect - silently bouncing
  * someone to their own dashboard hides the fact that they lack access.
  */
-export default function RequireAuth({ children, roles, platform }: RequireAuthProps) {
+export default function RequireAuth({ children, roles, platform, authors }: RequireAuthProps) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -33,7 +35,8 @@ export default function RequireAuth({ children, roles, platform }: RequireAuthPr
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  if ((roles && !roles.includes(user.role)) || (platform && !user.isPlatform)) {
+  const platformOk = user.isPlatform || (authors && user.isContentAuthor);
+  if ((roles && !roles.includes(user.role)) || (platform && !platformOk)) {
     return (
       <main className="status-page">
         <p className="eyebrow">Not allowed</p>
@@ -47,6 +50,12 @@ export default function RequireAuth({ children, roles, platform }: RequireAuthPr
         </p>
       </main>
     );
+  }
+
+  // Apli.ai put this company on hold: until it sends its sign-up again, the
+  // fix page is the only place to be.
+  if (user.role === 'COMPANY' && user.companyStatus === 'ON_HOLD' && location.pathname !== '/company/signup-review') {
+    return <Navigate to="/company/signup-review" replace />;
   }
 
   return <>{children}</>;

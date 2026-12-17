@@ -1,0 +1,1404 @@
+/* Students as people: their name as a link, their work in a line, and their own page. */
+.cst-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cst-name:hover,
+.cst-name:focus-visible {
+  color: var(--sa-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cst-work {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cst-work a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--sa-soft);
+  color: var(--sa-ink);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.cst-work a:hover {
+  background: var(--sa-blue-soft);
+}
+
+.cst-work a b {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.cst-work a .sa-status,
+.cst-shared .sa-status,
+.cst-card .sa-status {
+  font-size: 12px;
+}
+
+.cst-work a .cst-score,
+.cst-none {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+/* One row for each student. */
+.cst-rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cst-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) auto;
+  gap: 10px 20px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.cst-rows h2 {
+  font-size: 15.5px;
+}
+
+.cst-rows p {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.cst-shared {
+  display: grid;
+  gap: 6px;
+}
+
+.cst-rows .sa-btn.is-small,
+.cst-actions .sa-btn.is-small,
+.of-row .sa-btn.is-small,
+.jl-next .sa-btn.is-small {
+  margin-top: 0;
+}
+
+/* The student's own page. */
+.cst-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.cst-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cst-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A form opened in place takes the whole line. */
+.cst-actions:has(form) {
+  width: 100%;
+}
+
+.cst-page {
+  display: grid;
+  gap: 30px;
+}
+
+.cst-page > div > h2 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.cst-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cst-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.cst-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.cst-card-head > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.cst-card .cst-card-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.cst-card-head p {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.cst-card-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cst-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cst-skills span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cst-page .sa-facts {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin-bottom: 0;
+}
+
+.cst-card > .cst-more {
+  justify-self: start;
+}
+
+.cst-test {
+  display: grid;
+  gap: 10px;
+}
+
+/* Under a piece of work: what to do about the person on the left, the decision on the right. */
+.ca-review-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ca-review-actions > .cst-actions {
+  margin-right: auto;
+}
+
+/* What needs doing, at the top of the overview. */
+.sa-body > .todo {
+  margin-bottom: 28px;
+}
+
+.ca-simlist .ca-chip {
+  justify-self: end;
+}
+
+.todo-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  list-style: none;
+}
+
+.todo-list li + li {
+  border-top: 1px solid var(--sa-line);
+}
+
+.todo-list a {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 13px 16px;
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.todo-list a:hover {
+  background: var(--sa-soft);
+}
+
+.todo-kind {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.todo-kind.is-orange {
+  background: var(--sa-orange-soft);
+  color: var(--sa-orange);
+}
+
+.todo-kind.is-violet {
+  background: var(--sa-violet-soft);
+  color: var(--sa-violet);
+}
+
+.todo-kind.is-green {
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+}
+
+.todo-what b {
+  display: block;
+  font-size: 14.5px;
+}
+
+.todo-what span {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.todo-go {
+  color: var(--sa-blue);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.todo-done {
+  padding: 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+.sa-kpi > a {
+  display: grid;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole tile is the link. */
+.sa-kpi > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--sa-radius);
+}
+
+.sa-kpi:has(> a:hover) {
+  border-color: var(--sa-blue);
+}
+
+.sa-kpi > a:focus-visible::after {
+  outline: 2px solid var(--sa-blue);
+  outline-offset: -3px;
+}
+
+/* One job, one card: what it is, how far its applicants have got, and the next thing to do. */
+.jl-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+
+.jl-grid > li {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.jl-grid > li:hover {
+  border-color: var(--sa-blue);
+}
+
+.jl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jl-top p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.jl-top .is-soon {
+  color: var(--sa-orange);
+  font-weight: 650;
+}
+
+.jl-what h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.jl-what h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.jl-what h2 a:hover {
+  color: var(--sa-blue);
+}
+
+.jl-what p,
+.jl-where {
+  margin-top: 4px;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.jl-what .jl-pay {
+  color: var(--sa-ink);
+  font-weight: 600;
+}
+
+.jl-colleges {
+  display: inline;
+}
+
+.jl-colleges summary {
+  display: inline;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.jl-colleges ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.jl-stages {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jl-stages a {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--sa-soft);
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.jl-stages a:hover {
+  border-color: var(--sa-blue);
+}
+
+.jl-stages b {
+  color: var(--sa-ink-3);
+  font-size: 18px;
+}
+
+.jl-stages .has-some {
+  color: var(--sa-ink);
+  font-weight: 600;
+}
+
+.jl-stages .has-some b {
+  color: var(--sa-ink);
+}
+
+.jl-stages .is-new {
+  background: var(--sa-blue-soft);
+}
+
+.jl-stages .is-new b {
+  color: var(--sa-blue);
+}
+
+.jl-stages .is-hired {
+  background: var(--sa-green-soft);
+}
+
+.jl-stages .is-hired b {
+  color: var(--sa-green);
+}
+
+.jl-next {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--sa-line);
+}
+
+.jl-next .sa-btn {
+  justify-content: center;
+}
+
+.jl-next p {
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+.needs-you .jl-next p {
+  color: var(--sa-ink);
+  font-weight: 600;
+}
+
+.jl-more {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+}
+
+.jl-more-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jl-more-btn:hover {
+  border-color: var(--sa-blue);
+  color: var(--sa-blue);
+}
+
+.jl-more .sa-menu {
+  z-index: 5;
+}
+
+.jl-ask {
+  margin: 0;
+}
+
+form.jl-ask {
+  background: var(--sa-blue-soft);
+}
+
+.jl-ask label {
+  display: grid;
+  gap: 6px;
+}
+
+.jl-ask input {
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+}
+
+.jl-ask small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.jl-said {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sa-green-soft);
+  font-size: 14px;
+}
+
+/* Closing a job, asked once more. */
+.ja-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: var(--sa-radius);
+  background: var(--sa-orange-soft);
+  font-size: 14px;
+}
+
+.ja-close p {
+  flex: 1 1 320px;
+}
+
+@media (max-width: 760px) {
+  .cst-rows > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cst-rows .sa-btn {
+    justify-self: start;
+  }
+
+  .todo-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .todo-kind {
+    grid-column: 1 / -1;
+  }
+
+}
+
+/* ── The whole company app: a working tool, so the title is a line, not a banner ── */
+.ca-app {
+  /* Small grey text has to be readable: 4.5 to 1 on white. */
+  --sa-ink-3: #64708d;
+}
+
+.ca-app .sa-hero.is-short {
+  padding-block: 18px 16px;
+}
+
+.ca-app .sa-hero.is-short .sa-eyebrow:not(:has(a)) {
+  display: none;
+}
+
+.ca-app .sa-hero.is-short h1 {
+  margin-top: 0;
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.ca-app .sa-hero.is-short .sa-mark {
+  background: none;
+}
+
+.ca-app .sa-hero.is-short .sa-lede {
+  max-width: 78ch;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+/* The pages inside one tab. */
+.ca-tabs {
+  border-bottom: 1px solid var(--sa-line);
+  background: var(--sa-card);
+}
+
+.ca-tabs .sa-wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ca-tabs a {
+  flex-shrink: 0;
+  padding: 11px 12px 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ca-tabs a:hover {
+  color: var(--sa-ink);
+}
+
+.ca-tabs a.active {
+  border-color: var(--sa-blue);
+  color: var(--sa-blue);
+}
+
+.ca-tabs a:focus-visible {
+  outline: 2px solid var(--sa-blue);
+  outline-offset: -3px;
+}
+
+/* ── Students' work: who is waiting, and the work of the one picked ── */
+.wd {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.wd-side {
+  position: sticky;
+  top: 76px;
+  display: grid;
+  gap: 8px;
+  max-height: calc(100vh - 96px);
+  grid-auto-rows: min-content;
+  overflow-y: auto;
+}
+
+.wd-side .jb-search,
+.wd-sim {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.wd-count {
+  margin: 2px 0 0;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.wd-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wd-list button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wd-list button:hover {
+  border-color: var(--sa-blue);
+}
+
+.wd-list button.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.wd-list button:focus-visible {
+  outline: 2px solid var(--sa-blue);
+  outline-offset: 2px;
+}
+
+.wd-list b {
+  font-size: 14.5px;
+}
+
+.wd-list span {
+  font-size: 13px;
+}
+
+.wd-list small {
+  color: var(--sa-ink-2);
+  font-size: 12px;
+}
+
+.wd-back {
+  display: none;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The decision stays in reach however long the work is. */
+.wd-decide {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -18px -18px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--sa-line);
+  border-radius: 0 0 var(--sa-radius) var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.wd-decide:has(form) {
+  position: static;
+}
+
+@media (max-width: 860px) {
+  .wd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wd-side {
+    position: static;
+    max-height: none;
+  }
+
+  .wd:not(.is-reading) .wd-pane,
+  .wd.is-reading .wd-side {
+    display: none;
+  }
+
+  .wd-back {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .wd-decide {
+    position: static;
+  }
+}
+
+/* ── When a round happens ── */
+.iv-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.iv-when > span {
+  color: var(--sa-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.iv-when-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+}
+
+.iv-when-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.iv-when-form .is-wide {
+  grid-column: 1 / -1;
+}
+
+.iv-when-form i {
+  color: var(--sa-ink-3);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.iv-when-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+}
+
+@media (max-width: 560px) {
+  .iv-when-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.of-form .of-pay.is-job {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.of-form label {
+  align-content: start;
+}
+
+.ca-app .simr-part.simr-part > * + * {
+  margin-top: 14px;
+}
+
+.ca-app .iv-rounds + button,
+.ca-app .iv-rounds + div {
+  margin-top: 14px;
+}
+
+.ip-plans-head {
+  margin: 34px 0 12px;
+}
+
+.ip-plans-head h2 {
+  font-size: 18px;
+}
+
+.ip-plans-head p {
+  max-width: 78ch;
+  margin-top: 4px;
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+/* ── A simulation to read ── */
+.simr-page {
+  display: grid;
+  gap: 12px;
+  max-width: 900px;
+}
+
+.simr-page > h2 {
+  margin-top: 12px;
+  font-size: 18px;
+}
+
+.simr-part {
+  padding: 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.simr-part > * + * {
+  margin-top: 14px;
+}
+
+.simr-part summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.simr-part summary::before {
+  content: '+';
+  width: 12px;
+  color: var(--sa-blue);
+  font-weight: 700;
+}
+
+.simr-part[open] summary::before {
+  content: '–';
+}
+
+.simr-part summary b {
+  flex: 1;
+  font-size: 15.5px;
+}
+
+.simr-part summary span {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.simr-lead {
+  font-size: 16px;
+}
+
+.simr-text {
+  max-width: 75ch;
+  color: var(--sa-ink-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.simr-part h3 {
+  font-size: 14px;
+}
+
+.simr-bullets :is(ul, ol),
+.simr-sub ol {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+.simr-sub {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--sa-soft);
+}
+
+.simr-sub small {
+  display: block;
+  color: var(--sa-green);
+  font-size: 13px;
+}
+
+.simr-handin {
+  font-size: 14px;
+}
+
+.ca-app .iv-note {
+  margin-bottom: 12px;
+}
+
+.of-list .sa-quiet {
+  justify-self: start;
+}
+
+/* Six tabs fit in the middle of the header, centred on the page itself and not
+   on the space left over. A narrower window keeps them beside the logo. */
+@media (min-width: 1180px) {
+  .ca-app .sa-top-in {
+    position: relative;
+  }
+
+  .ca-app .sa-top-in > .sa-nav.has-more {
+    position: absolute;
+    left: 50%;
+    width: min(640px, 100% - 580px);
+    margin-left: 0;
+    justify-content: center;
+    transform: translateX(-50%);
+  }
+
+  .ca-app .sa-top-in > .sa-extra {
+    margin-left: auto;
+  }
+}
+
+/* ── Reading one applicant beside the list ── */
+.ap-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.ap-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.ap-why i {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sa-soft);
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.wd-list .is-on .ap-why i {
+  background: var(--sa-card);
+}
+
+.ap-why i.is-good {
+  color: var(--sa-green);
+}
+
+.ap-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ap-nav > span {
+  margin-right: auto;
+}
+
+.ap .ca-contact {
+  margin-top: 6px;
+}
+
+.ap-side {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  align-content: start;
+  gap: 8px;
+}
+
+.ap-side .sa-status {
+  align-self: start;
+}
+
+.ja-bar + .jl-said {
+  margin-bottom: 14px;
+}
+
+.ap-side .sa-btn.is-small,
+.ap-acts .sa-btn.is-small {
+  margin-top: 0;
+}
+
+.ap .cst-page {
+  gap: 24px;
+  margin: 16px 0 22px;
+}
+
+.ap .cst-page h2 {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.ap-headline {
+  font-size: 15px;
+}
+
+.ap-fit {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--sa-soft);
+}
+
+.ap-sum {
+  margin-bottom: 8px;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ap-fit ul {
+  display: grid;
+  gap: 1px;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.ap-fit ul:last-child {
+  margin-bottom: 0;
+}
+
+.ap-fit li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  background: var(--sa-card);
+  font-size: 14px;
+}
+
+.ap-fit li div {
+  display: grid;
+}
+
+.ap-fit li div span {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+.ap-fit li strong {
+  text-align: right;
+}
+
+.ap-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sa-soft);
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.is-ok > .ap-mark {
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+}
+
+.is-no > .ap-mark {
+  background: var(--sa-orange-soft);
+  color: var(--sa-orange);
+}
+
+.ap-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ap-skills span {
+  padding: 4px 10px;
+  border: 1px dashed var(--sa-line);
+  border-radius: 999px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ap-skills .is-ok {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--sa-green-soft);
+  color: var(--sa-green);
+  font-weight: 600;
+}
+
+.ap-skills + .cst-none {
+  margin-top: 8px;
+}
+
+.ap-acts,
+.ap-no {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.ap-no label {
+  display: grid;
+  flex: 1 1 320px;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.ap-no label span {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ap-no input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+}
+
+.cst-edu {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.cst-edu span {
+  display: block;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ap-worth {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+/* ── How a job is doing ── */
+.jp-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.jp-box dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 30px;
+  margin: 0;
+}
+
+.jp-box dt {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.jp-box dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.jp-box dd span {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.jp-box ul {
+  display: grid;
+  flex: 1 1 340px;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 13.5px;
+}
+
+.jp-box .is-quiet {
+  color: var(--sa-ink-2);
+}
+
+.jl-interest {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.jl-interest b {
+  color: var(--sa-ink);
+}
+
+.jl-interest span {
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sa-violet-soft);
+  color: var(--sa-violet);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jl-find {
+  display: flex;
+  flex: 1 1 380px;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.jl-find .jb-search {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.jl-find select {
+  padding: 8px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+/* Clear of the header, and of what the last decision did. */
+.ap {
+  scroll-margin-top: 140px;
+}
+
+/* On a phone, reading somebody is the whole page. */
+@media (max-width: 860px) {
+  .sa-body:has(> .wd.is-reading) > .jp-box,
+  .sa-body:has(> .wd.is-reading) > .ja-bar {
+    display: none;
+  }
+
+  .jl-find {
+    width: 100%;
+    min-width: 0;
+    flex-basis: auto;
+  }
+
+  .jl-find select {
+    max-width: 50%;
+  }
+
+  .ja-bar .jl-find .jb-search {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* One form open: it is the only thing to decide. */
+.ap-acts:has(form) > .sa-quiet,
+.ap-acts > .cst-actions:has(form) > .sa-btn {
+  display: none;
+}
+
+/* ── Reading simulation work ── */
+.wk-asked {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sa-orange-soft);
+  font-size: 14px;
+}
+
+.ap .sa-facts small {
+  display: block;
+  color: var(--sa-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.jl-stages .is-stopped {
+  background: var(--sa-orange-soft);
+}

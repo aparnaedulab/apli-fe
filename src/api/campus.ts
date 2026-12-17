@@ -205,6 +205,8 @@ export interface PostingRow {
   title: string;
   jobType: string;
   location: string | null;
+  payPeriod: 'YEARLY' | 'MONTHLY';
+  stipendPerMonth: string | null;
   ctcMin: string | null;
   ctcMax: string | null;
   deadline: string;

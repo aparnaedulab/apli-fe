@@ -40,7 +40,7 @@ export default function RegisterCompany() {
     registrationApi
       .options()
       .then(setOptions)
-      .catch(() => setOptions({ industries: [] }));
+      .catch(() => setOptions({ industries: [] } as unknown as RegisterOptions));
   }, []);
 
   if (!loading && user) return <Navigate to={homeFor(user)} replace />;

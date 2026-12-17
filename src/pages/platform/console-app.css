@@ -241,3 +241,151 @@
     display: none;
   }
 }
+
+/* Companies: the page is two columns from the top. The heading, tabs and list
+   on the left; the guide or the company's details down the whole right side. */
+.console .co-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  column-gap: 24px;
+  align-items: start;
+}
+
+.console .co-page .console-hero {
+  margin-right: 0;
+  padding-right: 24px;
+  border-bottom-right-radius: 16px;
+}
+
+.console .co-page .console-bar .search {
+  flex: 1 1 260px;
+}
+
+.console .co-right {
+  padding-top: 20px;
+  min-width: 0;
+}
+
+.console .co-right > .co-guide {
+  position: sticky;
+  top: 76px;
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+}
+
+@media (max-width: 980px) {
+  .console .co-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .console .co-page .console-hero {
+    margin-right: calc(-1 * clamp(16px, 3vw, 48px));
+    border-bottom-right-radius: 0;
+  }
+
+  .console .co-right {
+    padding-top: 16px;
+  }
+
+  .console .co-right > .co-guide {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* The list stays in view while the details on the right are scrolled. */
+@media (min-width: 981px) {
+  .console .co-left {
+    position: sticky;
+    top: 61px;
+  }
+}
+
+.console .co-page .console-bar .seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.console .co-page .console-bar .seg-opt {
+  flex: none;
+  padding-left: 11px;
+  padding-right: 11px;
+}
+
+.console .co-page .console-bar .search {
+  flex: 1 1 100%;
+}
+
+.console .co-page .console-bar .search,
+.console .co-page .console-bar .search .input {
+  max-width: none;
+  width: 100%;
+}
+
+/* Industry not on the list: add it, or pick an existing one. */
+.console .co-industry p {
+  margin: 0 0 12px;
+}
+
+.console .co-industry-or {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(16 34 63 / 0.1);
+}
+
+.console .co-industry-or label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.console .co-industry-pick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.console select.co-select {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  background-color: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 12px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.console select.co-select:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+.console select.co-select:focus-visible {
+  outline: none;
+  border-color: var(--app-blue, #2f5bea);
+  box-shadow: 0 0 0 3px rgb(47 91 234 / 0.18);
+}
+
+.console .co-industry-pick .btn {
+  flex: none;
+}
+
+/* With a More menu the tabs never scroll: they fit, and the rest drop down. */
+.sa-head-only .sa-nav.has-more {
+  overflow: visible;
+}

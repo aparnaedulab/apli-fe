@@ -97,7 +97,7 @@
   align-items: center;
 }
 
-.sa-mark {
+.sa-tenant-mark {
   display: grid;
   place-items: center;
   width: 44px;
@@ -110,7 +110,7 @@
   flex: none;
 }
 
-.sa-mark img {
+.sa-tenant-mark img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -232,7 +232,7 @@
   min-width: 0;
 }
 
-.sa-who .sa-mark {
+.sa-who .sa-tenant-mark {
   width: 32px;
   height: 32px;
   border-radius: 9px;
@@ -1061,4 +1061,47 @@
   .sa-panel {
     padding: 18px 16px;
   }
+}
+
+/* One university: its name is the page title. */
+.sa-home-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sa-home-title .sa-tenant-mark {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.sa-plan {
+  text-transform: capitalize;
+}
+
+.sa-home-setup {
+  margin-top: 16px;
+  max-width: 720px;
+}
+
+.sa-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.sa-quick a {
+  padding: 16px 18px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sa-quick a:hover {
+  border-color: var(--brand, #2547f5);
 }

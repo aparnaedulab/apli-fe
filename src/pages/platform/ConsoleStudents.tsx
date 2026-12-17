@@ -16,7 +16,7 @@ import './Platform.css';
 const TABS = [
   { key: 'students', label: 'Students' },
   { key: 'work', label: 'Student work' },
-  { key: 'offers', label: 'Internship offers' },
+  { key: 'offers', label: 'Offers' },
   { key: 'interviews', label: 'Interviews' },
   { key: 'simulations', label: 'Simulations' },
 ] as const;
@@ -67,7 +67,7 @@ export default function ConsoleStudents() {
               { label: 'Simulations started', value: stats.simulations.started, hint: `${stats.simulations.inProgress} in progress` },
               { label: 'Waiting for review', value: stats.simulations.inReview },
               { label: 'Certified', value: stats.simulations.certified },
-              { label: 'Internship offers', value: stats.offers.sent, hint: `${stats.offers.accepted} accepted` },
+              { label: 'Offers', value: stats.offers.sent, hint: `${stats.offers.accepted} accepted` },
               { label: 'Interviews', value: stats.interviews.total, hint: `${stats.interviews.open} in progress` },
             ]}
           />

@@ -13,12 +13,19 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'ALL', label: 'All' },
 ];
 
-function money(min: string | null, max: string | null): string {
+/** What it pays, the way the company wrote it: a stipend, by the month, or by the year. */
+function money({ ctcMin: min, ctcMax: max, payPeriod, stipendPerMonth }: Pick<PostingRow, 'ctcMin' | 'ctcMax' | 'payPeriod' | 'stipendPerMonth'>): string {
+  const rupees = (v: string) => `₹${Number(v).toLocaleString('en-IN')}`;
+  if (stipendPerMonth) return `${rupees(stipendPerMonth)} a month`;
+  if (payPeriod === 'MONTHLY') {
+    if (min && max && min !== max) return `${rupees(min)} – ${rupees(max)} a month`;
+    return min ?? max ? `${rupees((min ?? max)!)} a month` : 'Not stated';
+  }
   const lakhs = (v: string) => `${(Number(v) / 100000).toFixed(1)}L`;
   if (min && max) return `₹${lakhs(min)} – ${lakhs(max)}`;
   if (min) return `from ₹${lakhs(min)}`;
   if (max) return `up to ₹${lakhs(max)}`;
-  return '—';
+  return 'Not stated';
 }
 
 export default function JobRequests() {
@@ -105,8 +112,8 @@ export default function JobRequests() {
                   </span>
                   <dl className="ecard-facts">
                     <div>
-                      <dt>Package</dt>
-                      <dd>{money(p.ctcMin, p.ctcMax)}</dd>
+                      <dt>{p.stipendPerMonth ? 'Stipend' : 'Pay'}</dt>
+                      <dd>{money(p)}</dd>
                     </div>
                     <div>
                       <dt>Rounds</dt>
