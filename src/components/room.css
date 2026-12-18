@@ -1,0 +1,121 @@
+/* ── An interview room: the video, and what each side needs beside it ── */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 16px;
+  height: calc(100vh - 140px);
+  min-height: 520px;
+  padding: 16px;
+}
+
+.room-video {
+  min-height: 360px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0b1222;
+}
+
+.room-video iframe {
+  display: block;
+  border: 0;
+}
+
+.room-side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.room-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.room-tabs button {
+  padding: 7px 14px;
+  border: 1px solid var(--sa-line);
+  border-radius: 999px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.room-tabs button.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue);
+  color: #fff;
+}
+
+.room-wait {
+  max-width: 640px;
+  margin: 28px auto;
+  padding: 0 16px;
+}
+
+.room-wait .sa-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.room-wait h2,
+.room-wait p {
+  margin: 0;
+}
+
+.room-wait .sa-btn {
+  justify-self: start;
+}
+
+.room-fallback {
+  font-size: 13.5px;
+}
+
+.room-fail {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  justify-items: start;
+  padding: 24px;
+  border-radius: 14px;
+  background: var(--sa-card);
+  border: 1px solid var(--sa-line);
+}
+
+.room-fail p {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .room {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .room-video {
+    height: 60vh;
+  }
+}
+
+.room-bar {
+  padding-top: 14px;
+}
+
+.room-note {
+  padding: 14px;
+  border: 1px dashed var(--sa-line);
+  border-radius: 12px;
+}
+
+.room.is-wide {
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 1fr);
+}
+
+@media (max-width: 900px) {
+  .room.is-wide {
+    grid-template-columns: 1fr;
+  }
+}

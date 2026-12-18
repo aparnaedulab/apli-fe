@@ -8,6 +8,7 @@ import { useAuth } from '../../auth/AuthContext';
 import type { SimulationCard } from '../../api/studentApp';
 import { LEVEL_LABEL } from '../../api/studentApp';
 import './student-app.css';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 /**
  * The frame every student screen sits in, drawn in the landing page's
@@ -35,7 +36,8 @@ const STUDENT_NAV: NavItem[] = [
   { to: '/student/mock-tests', label: 'Mock tests' },
   { to: '/student/prepare', label: 'Prepare' },
   { to: '/student/certificates', label: 'Certificates' },
-  { to: '/student/interviews', label: 'Interviews' },
+  // Tests a company sends are a step towards its interviews.
+  { to: '/student/interviews', label: 'Interviews', also: ['/student/assessments'] },
   { to: '/student/jobs', label: 'Jobs' },
   { to: '/student/internships', label: 'Internships' },
 ];
@@ -399,6 +401,7 @@ export function Cover({ sim, tall }: { sim: SimulationCard; tall?: boolean }) {
  * student stands, what it is and how long it takes.
  */
 export function SimulationTile({ i, onHide, index = 0 }: { i: SimulationCard; onHide?: () => void; index?: number }) {
+  const { word } = useCollegeWord();
   const mine = i.myStatus ? MY_STATUS[i.myStatus] : null;
   return (
     <article className="sa-sim" onPointerMove={trackPointer} style={{ '--d': index } as CSSProperties}>
@@ -428,7 +431,7 @@ export function SimulationTile({ i, onHide, index = 0 }: { i: SimulationCard; on
           </span>
           {i.fromCollege > 0 && (
             <span className="sa-peers">
-              <span aria-hidden="true">●</span> {i.fromCollege} from your college finished this
+              <span aria-hidden="true">●</span> {i.fromCollege} from your {word} finished this
             </span>
           )}
           <span className="sa-sim-go">

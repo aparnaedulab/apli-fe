@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { practiceApi, type ReadinessView } from '../../api/practice';
+import { planApi, practiceApi, type PlanView, type ReadinessView } from '../../api/practice';
 import Shell from './Shell';
 import ShareReadiness from './ShareReadiness';
 import './prepare.css';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 interface Tool {
   to: string;
@@ -16,6 +17,12 @@ interface Tool {
 }
 
 const TOOLS: Tool[] = [
+  {
+    to: '/student/companies',
+    title: 'Company preparation',
+    text: 'For each company with roles open to you: how it hires, how ready you are for its rounds, and practice from its own past tests.',
+    module: null,
+  },
   {
     to: '/student/practice',
     title: 'Practice',
@@ -60,6 +67,7 @@ const TOOLS: Tool[] = [
  * their readiness and plan, the rounds coming up, and the tools to practise with.
  */
 export default function Prepare() {
+  const { word } = useCollegeWord();
   const { hasModule } = useAuth();
   const readinessOn = hasModule('dev.readiness');
 
@@ -73,12 +81,13 @@ export default function Prepare() {
           </h1>
           <p className="sa-lede">
             See where you stand, follow a plan for the weeks ahead, and practise for tests, group discussions and
-            interviews. Your college sees your readiness by name only if you choose to share it below.
+            interviews. Your {word} sees your readiness by name only if you choose to share it below.
           </p>
         </div>
       </section>
 
       <div className="sa-wrap mt">
+        {readinessOn && <PlanBanner />}
         {readinessOn && <ShareReadiness />}
         {readinessOn && <Readiness />}
 
@@ -366,5 +375,40 @@ function ReadinessCheck({
         )}
       </div>
     </section>
+  );
+}
+
+/** The 60 to 90-day plan: where they are in it, or an offer to make one. */
+function PlanBanner() {
+  const [view, setView] = useState<PlanView | null>(null);
+  useEffect(() => {
+    planApi.get().then(setView, () => setView(null));
+  }, []);
+  if (!view) return null;
+  const p = view.plan;
+  const week = p?.weeks[p.currentWeek - 1];
+  const left = week ? week.tasks.filter((t) => !t.done).length : 0;
+  return (
+    <Link to="/student/prepare/plan" className="pp-panel pp-next plan-banner">
+      <span>
+        <p className="pp-eyebrow">Your plan</p>
+        {p && week ? (
+          <>
+            <b>
+              Week {p.currentWeek} of {p.weeks.length}: {week.focus}
+            </b>
+            <small>{left === 0 ? 'This week is done.' : `${left} task${left === 1 ? '' : 's'} left this week · ${p.doneCount} of ${p.taskCount} done in all`}</small>
+          </>
+        ) : (
+          <>
+            <b>Make a 60 to 90-day plan</b>
+            <small>Built from your starting test: a few tasks a week, from your weakest sections to your interviews.</small>
+          </>
+        )}
+      </span>
+      <span className="pp-go" aria-hidden="true">
+        →
+      </span>
+    </Link>
   );
 }

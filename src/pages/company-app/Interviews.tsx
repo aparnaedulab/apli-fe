@@ -19,24 +19,254 @@ import {
 import type { JobOption } from '../../api/jobs';
 import { companyInviteApi, INVITE_STATUS, slotText, type CompanyInvite } from '../../api/interviewInvites';
 import Frame from './Frame';
+import { gdApi } from '../../api/groupDiscussions';
 import { useAccess } from './access';
 import RoundIcon from '../../components/RoundIcon';
 import './interviews.css';
+import { ChooseAll, Confirm, ManyBar, count, eachOf, tellBatch, useMany } from './Many';
 
 const msg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const VIDEO = 'VIDEO_INTERVIEW';
 const SIMULATION = 'WORK_SIMULATION';
 const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
+const roundOf = (v: CompanyInvite) => v.process.rounds.find((r) => r.order === v.currentRoundOrder);
+const DAY = 86_400_000;
+const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+const TABS: { key: string; label: string; has: (v: CompanyInvite) => boolean }[] = [
+  { key: 'all', label: 'All', has: () => true },
+  { key: 'reply', label: 'Waiting for a reply', has: (v) => v.status === 'PENDING' },
+  { key: 'on', label: 'In progress', has: (v) => v.status === 'ACCEPTED' },
+  { key: 'cleared', label: 'Cleared', has: (v) => v.status === 'OFFERED' },
+  { key: 'closed', label: 'Closed', has: (v) => ['DECLINED', 'WITHDRAWN', 'REJECTED'].includes(v.status) },
+];
+
+const WHEN: Record<string, { label: string; has: (v: CompanyInvite) => boolean }> = {
+  any: { label: 'Any time', has: () => true },
+  unset: {
+    label: 'No time set yet',
+    has: (v) => {
+      const r = roundOf(v);
+      return v.status === 'ACCEPTED' && !!r && !r.ownTime && !r.slot;
+    },
+  },
+  today: {
+    label: 'Today',
+    has: (v) => {
+      const at = roundOf(v)?.slot?.startsAt;
+      return v.status === 'ACCEPTED' && !!at && new Date(at).getTime() >= startOfDay() && new Date(at).getTime() < startOfDay() + DAY;
+    },
+  },
+  week: {
+    label: 'Next 7 days',
+    has: (v) => {
+      const at = roundOf(v)?.slot?.startsAt;
+      return v.status === 'ACCEPTED' && !!at && new Date(at).getTime() >= startOfDay() && new Date(at).getTime() < startOfDay() + 7 * DAY;
+    },
+  },
+};
+
+/** The students a company has invited, with where each one is, cut by status, role, round and time, and acted on in bulk. */
+function InvitedList({ invites, may, onChanged }: { invites: CompanyInvite[]; may: boolean; onChanged: () => void }) {
+  const [tab, setTab] = useState('all');
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('');
+  const [round, setRound] = useState('');
+  const [when, setWhen] = useState('any');
+  const [said, setSaid] = useState<string | null>(null);
+
+  const needle = q.trim().toLowerCase();
+  const narrowed = invites.filter(
+    (v) =>
+      (!needle || `${v.candidate.name} ${v.candidate.college ?? ''} ${v.role}`.toLowerCase().includes(needle)) &&
+      (!role || v.role === role) &&
+      (!round || (v.status === 'ACCEPTED' && roundOf(v)?.name === round)) &&
+      WHEN[when]!.has(v),
+  );
+  const shown = narrowed.filter(TABS.find((t) => t.key === tab)!.has);
+  const roles = [...new Set(invites.map((v) => v.role))].sort((a, b) => a.localeCompare(b));
+  const rounds = [...new Set(invites.filter((v) => v.status === 'ACCEPTED').map((v) => roundOf(v)?.name).filter((x): x is string => !!x))];
+  const many = useMany(shown, (v) => v.id);
+
+  return (
+    <>
+      <div className="ja-bar">
+        <div className="jb-seg" role="tablist" aria-label="Students you invited">
+          {TABS.map((t) => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'is-on' : ''} onClick={() => setTab(t.key)}>
+              {t.label} <span>{narrowed.filter(t.has).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="jl-find">
+          <input className="jb-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a student, college or role" aria-label="Search interviews" />
+        </div>
+      </div>
+      <div className="jl-find of-filters">
+        {roles.length > 1 && (
+          <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
+            <option value="">Every role</option>
+            {roles.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        )}
+        {rounds.length > 0 && (
+          <select value={round} onChange={(e) => setRound(e.target.value)} aria-label="Round they are in">
+            <option value="">Any round</option>
+            {rounds.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        )}
+        <select value={when} onChange={(e) => setWhen(e.target.value)} aria-label="When">
+          {Object.entries(WHEN).map(([k, w]) => (
+            <option key={k} value={k}>
+              {w.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className={said ? 'jl-said' : ''} role="status">
+        {said}
+      </p>
+      {may && many.chosen.length > 0 && (
+        <InvitesBar
+          chosen={many.chosen}
+          onClear={many.clear}
+          onDone={(text) => {
+            setSaid(text);
+            many.clear();
+            onChanged();
+          }}
+        />
+      )}
+      {may && <ChooseAll total={shown.length} all={many.all} onToggle={many.toggleAll} />}
+      {shown.length === 0 && <p className="ip-muted">No one matches that.</p>}
+      <InviteRows invites={shown} pick={may ? many : null} />
+    </>
+  );
+}
+
+/** A result for each chosen student's current round, or the invites withdrawn. */
+function InvitesBar({ chosen, onClear, onDone }: { chosen: CompanyInvite[]; onClear: () => void; onDone: (said: string) => void }) {
+  const [open, setOpen] = useState<'result' | 'withdraw' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<'PASSED' | 'FAILED'>('PASSED');
+  const [score, setScore] = useState('');
+  const [notes, setNotes] = useState('');
+  const going = chosen.filter((v) => v.status === 'ACCEPTED');
+  const openOnes = chosen.filter((v) => v.status === 'PENDING' || v.status === 'ACCEPTED');
+  const sameRound = new Set(going.map((v) => roundOf(v)?.name)).size === 1 ? roundOf(going[0]!)?.name : null;
+  const show = (o: 'result' | 'withdraw') => setOpen((cur) => (cur === o ? null : o));
+
+  async function record() {
+    setBusy(true);
+    const r = await eachOf(going, (v) => v.candidate.name, (v) =>
+      companyInviteApi.feedback(v.id, {
+        roundOrder: v.currentRoundOrder,
+        outcome,
+        score: score ? Number(score) : undefined,
+        notes: notes.trim() || undefined,
+      }),
+    );
+    setBusy(false);
+    setOpen(null);
+    setScore('');
+    setNotes('');
+    onDone(tellBatch(r.done, 'result', 'recorded; each student was told what happens next', r.skipped));
+  }
+
+  async function withdraw() {
+    setBusy(true);
+    const r = await eachOf(openOnes, (v) => v.candidate.name, (v) => companyInviteApi.withdraw(v.id));
+    setBusy(false);
+    setOpen(null);
+    onDone(tellBatch(r.done, 'invite', 'withdrawn', r.skipped));
+  }
+
+  return (
+    <ManyBar
+      label={`${count(chosen.length, 'student')} chosen`}
+      onClear={onClear}
+      actions={
+        <>
+          {going.length > 0 && (
+            <button type="button" className={`sa-btn is-small is-ghost ${open === 'result' ? 'is-on' : ''}`} onClick={() => show('result')}>
+              Record a result
+            </button>
+          )}
+          {openOnes.length > 0 && (
+            <button type="button" className={`sa-btn is-small is-ghost ${open === 'withdraw' ? 'is-on' : ''}`} onClick={() => show('withdraw')}>
+              Withdraw invites
+            </button>
+          )}
+        </>
+      }
+    >
+      {open === 'result' && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void record();
+          }}
+        >
+          <p>
+            <b>
+              One result for {count(going.length, 'student')}
+              {sameRound ? ` in ${sameRound}` : ', each for the round they are in now'}.
+            </b>{' '}
+            Passing moves them to the next round, or clears the last one. Not passing an eliminating round ends their interview. Each student is
+            told.{chosen.length > going.length && ` ${count(chosen.length - going.length, 'student')} not in a round now ${chosen.length - going.length === 1 ? 'is' : 'are'} left out.`}
+          </p>
+          <div className="bb-two">
+            <label>
+              <span>Result</span>
+              <select value={outcome} onChange={(e) => setOutcome(e.target.value as 'PASSED' | 'FAILED')}>
+                <option value="PASSED">Passed</option>
+                <option value="FAILED">Not passed</option>
+              </select>
+            </label>
+            <label>
+              <span>Score out of 100 (optional)</span>
+              <input type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} />
+            </label>
+          </div>
+          <input value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for your team (optional)" />
+          <Confirm busy={busy} yes={`Record for ${going.length}`} onCancel={() => setOpen(null)} />
+        </form>
+      )}
+      {open === 'withdraw' && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void withdraw();
+          }}
+        >
+          <p>
+            <b>Withdraw {count(openOnes.length, 'invite')}?</b> Those students' interviews stop.
+            {chosen.length > openOnes.length && ` ${count(chosen.length - openOnes.length, 'closed invite')} ${chosen.length - openOnes.length === 1 ? 'is' : 'are'} left as they are.`}
+          </p>
+          <Confirm busy={busy} yes={`Yes, withdraw ${openOnes.length}`} onCancel={() => setOpen(null)} />
+        </form>
+      )}
+    </ManyBar>
+  );
+}
+
 /** The students a company has invited, with where each one is. */
-function InviteRows({ invites }: { invites: CompanyInvite[] }) {
+function InviteRows({ invites, pick = null }: { invites: CompanyInvite[]; pick?: ReturnType<typeof useMany<CompanyInvite>> | null }) {
   return (
     <ul className="ip-invites">
       {invites.map((v) => {
         const st = INVITE_STATUS[v.status];
-        const round = v.process.rounds.find((r) => r.order === v.currentRoundOrder);
+        const round = roundOf(v);
         return (
-          <li key={v.id}>
+          <li key={v.id} className={pick ? 'wd-pick' : ''}>
+            {pick && <input type="checkbox" checked={pick.has(v)} onChange={() => pick.toggle(v)} aria-label={`Choose ${v.candidate.name}`} />}
             <Link to={`/company/interviews/invites/${v.id}`} className="ip-invite-row">
               <span>
                 <b>{v.candidate.name}</b>
@@ -117,6 +347,7 @@ export function CompanyInterviewList() {
       <div className="sa-wrap sa-body">
         {error && <p className="sa-alert">{error}</p>}
         {!rows && !error && <p className="sa-loading">Loading…</p>}
+        <GroupDiscussionsCard />
 
         <section className="ip-invited">
           <h2>Students you invited</h2>
@@ -126,7 +357,18 @@ export function CompanyInterviewList() {
               No one yet. Press Invite to interview beside a job's applicant, or on a student's page.
             </p>
           )}
-          {invites && invites.length > 0 && <InviteRows invites={invites} />}
+          {invites && invites.length > 0 && (
+            <InvitedList
+              invites={invites}
+              may={may}
+              onChanged={() =>
+                void companyInviteApi
+                  .list()
+                  .then(setInvites)
+                  .catch(() => undefined)
+              }
+            />
+          )}
         </section>
 
         {rows && (
@@ -1193,5 +1435,38 @@ export function CompanyInterviewEditor() {
 
       </div>
     </Frame>
+  );
+}
+
+/** Where group discussions are planned and marked: shown once a plan has such a round. */
+function GroupDiscussionsCard() {
+  const [n, setN] = useState<{ ready: number; toMark: number; upcoming: number; rounds: number } | null>(null);
+  useEffect(() => {
+    gdApi
+      .list()
+      .then((d) =>
+        setN({
+          rounds: d.rounds.length,
+          ready: d.rounds.reduce((a, r) => a + r.ready.length, 0),
+          toMark: d.discussions.filter((x) => !x.decidedAt && new Date(x.startsAt).getTime() <= Date.now()).length,
+          upcoming: d.discussions.filter((x) => !x.decidedAt && new Date(x.startsAt).getTime() > Date.now()).length,
+        }),
+      )
+      .catch(() => setN(null));
+  }, []);
+  if (!n || (n.rounds === 0 && n.toMark + n.upcoming === 0)) return null;
+  const parts = [
+    n.toMark && `${n.toMark} to mark`,
+    n.upcoming && `${n.upcoming} coming up`,
+    n.ready && `${n.ready} student${n.ready === 1 ? '' : 's'} ready for one`,
+  ].filter(Boolean);
+  return (
+    <Link to="/company/interviews/group-discussions" className={`gd-card ${n.toMark || n.ready ? 'is-due' : ''}`}>
+      <span>
+        <b>Group discussions</b>
+        <small>{parts.length ? parts.join(' · ') : 'Plan one when students reach a group discussion round.'}</small>
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
   );
 }

@@ -795,3 +795,90 @@
     flex-wrap: wrap;
   }
 }
+
+/* ── Hiring report ── */
+.rp {
+  display: grid;
+  gap: 18px;
+}
+
+.rp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.rp-filters .wd-sim {
+  width: auto;
+  min-width: 170px;
+}
+
+.rp-note {
+  margin: 0;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.rp-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.rp-tile {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+}
+
+.rp-funnel {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-funnel li {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 36px 38px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+}
+
+.rp-funnel b {
+  text-align: right;
+}
+
+.rp-funnel small {
+  color: var(--sa-ink-2);
+  text-align: right;
+}
+
+.rp-track {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--sa-soft, #f3f6fc);
+  overflow: hidden;
+}
+
+.rp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #2453ff;
+}
+
+.rp .jtb td.is-warn {
+  color: #c2410c;
+  font-weight: 600;
+}
+
+.rp .jtb-wrap {
+  border: 0;
+}
+
+.rp .jtb a.jtb-name {
+  color: var(--sa-blue);
+  text-decoration: none;
+}

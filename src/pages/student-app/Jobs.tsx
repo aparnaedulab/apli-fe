@@ -7,6 +7,7 @@ import { INVITE_STATUS, studentInviteApi, type StudentInvite } from '../../api/i
 import { studentAppApi } from '../../api/studentApp';
 import { dateText, OFFER_STATUS, offerLength, offerPay, offersApi, placeText, type StudentOffer } from '../../api/offers';
 import Shell, { CompanyTile } from './Shell';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -75,6 +76,7 @@ type Tab = 'browse' | 'applications' | 'offers';
  * to and how far each has got, and the offers companies made them.
  */
 export default function Jobs() {
+  const { word } = useCollegeWord();
   const [params, setParams] = useSearchParams();
   const tab = (['browse', 'applications', 'offers'].includes(params.get('tab') ?? '') ? params.get('tab') : 'browse') as Tab;
   const [jobs, setJobs] = useState<{ canApply: boolean; blockedReason: string | null; jobs: JobCard[] } | null>(null);
@@ -90,6 +92,19 @@ export default function Jobs() {
   const [experience, setExperience] = useState('');
   const [city, setCity] = useState('');
   const [mineOnly, setMineOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+
+  /** Save or unsave at once on screen; put back if the server says no. */
+  async function toggleSave(id: string, on: boolean) {
+    const set = (v: boolean) => setJobs((d) => (d ? { ...d, jobs: d.jobs.map((j) => (j.id === id ? { ...j, saved: v } : j)) } : d));
+    set(on);
+    try {
+      await studentJobsApi.save(id, on);
+    } catch (e) {
+      set(!on);
+      setError(message(e, 'Could not save that job.'));
+    }
+  }
 
   useEffect(() => {
     studentJobsApi
@@ -127,6 +142,7 @@ export default function Jobs() {
       (!experience || fitsExperience(j, Number(experience))) &&
       (!city || j.location === city) &&
       (!mineOnly || certCompanies.has(j.companyName)) &&
+      (!savedOnly || j.saved) &&
       (!q.trim() || `${j.title} ${j.companyName}`.toLowerCase().includes(q.trim().toLowerCase())),
   );
   const openOffers = offers?.filter((o) => o.status === 'SENT').length ?? 0;
@@ -142,7 +158,7 @@ export default function Jobs() {
             Jobs and internships <span className="sa-mark">open to you</span>
           </h1>
           <p className="sa-lede">
-            Roles posted to your college that you are eligible for. Apply in one click, then follow every round here.
+            Roles posted to your {word} that you are eligible for. Apply in one click, then follow every round here.
           </p>
           <div className="jb-tabs" role="tablist" aria-label="Jobs">
             <button type="button" role="tab" aria-selected={tab === 'browse'} className={tab === 'browse' ? 'is-on' : ''} onClick={() => go('browse')}>
@@ -203,6 +219,12 @@ export default function Jobs() {
                   <option key={c}>{c}</option>
                 ))}
               </select>
+              {all.some((j) => j.saved) && (
+                <label className="jb-mine">
+                  <input type="checkbox" checked={savedOnly} onChange={(e) => setSavedOnly(e.target.checked)} />
+                  Saved jobs ({all.filter((j) => j.saved).length})
+                </label>
+              )}
               {certCompanies.size > 0 && (
                 <label className="jb-mine">
                   <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} />
@@ -215,7 +237,7 @@ export default function Jobs() {
             {jobs && shown.length === 0 && (
               <p className="sa-empty">
                 {all.length === 0
-                  ? 'No roles are open to you right now. New ones are posted to your college every week.'
+                  ? `No roles are open to you right now. New ones are posted to your ${word} every week.`
                   : 'Nothing matches those filters.'}
                 {all.length > 0 && (
                   <>
@@ -230,6 +252,7 @@ export default function Jobs() {
                         setExperience('');
                         setCity('');
                         setMineOnly(false);
+                        setSavedOnly(false);
                       }}
                     >
                       Clear filters
@@ -244,7 +267,8 @@ export default function Jobs() {
                 const st = j.applicationStatus ? APP_STATUS[j.applicationStatus] : null;
                 const known = certCompanies.has(j.companyName);
                 return (
-                  <li key={j.id}>
+                  <li key={j.id} className="jb-item">
+                    <SaveButton saved={j.saved} title={j.title} onChange={(on) => void toggleSave(j.id, on)} />
                     <Link to={`/student/jobs/${j.id}`} className={`jb-card ${known ? 'is-known' : ''}`}>
                       <span className="jb-card-top">
                         <CompanyTile company={j.company ?? { id: j.companyName, name: j.companyName, logoUrl: null }} />
@@ -263,6 +287,11 @@ export default function Jobs() {
                       </span>
                       <span className="jb-pay">{payText(j)}</span>
                       {known && <span className="jb-known">✓ You have a certificate from {j.companyName}</span>}
+                      {j.readiness !== null && (
+                        <span className="jb-ready" title="From your practice, tests and skills against this role's rounds. A guide, not a prediction.">
+                          Your readiness <b>{j.readiness}</b>/100
+                        </span>
+                      )}
                       <span className="jb-foot">
                         <span className={left <= 5 ? 'is-soon' : ''}>{left <= 0 ? 'Closes today' : `Closes in ${left} day${left === 1 ? '' : 's'}`}</span>
                         <span>
@@ -501,5 +530,22 @@ function OfferCard({ offer: o, onChange }: { offer: StudentOffer; onChange: (o: 
       )}
       {o.studentNote && o.status !== 'SENT' && <p className="of-note">You wrote: “{o.studentNote}”</p>}
     </li>
+  );
+}
+
+/** Keep a job to come back to. A star, with words for screen readers. */
+export function SaveButton({ saved, title, onChange, big = false }: { saved: boolean; title: string; onChange: (on: boolean) => void; big?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`jb-save ${saved ? 'is-on' : ''} ${big ? 'is-big' : ''}`}
+      aria-pressed={saved}
+      aria-label={saved ? `Saved: ${title}. Remove from saved jobs` : `Save ${title}`}
+      title={saved ? 'Saved. Click to remove.' : 'Save this job'}
+      onClick={() => onChange(!saved)}
+    >
+      <span aria-hidden="true">{saved ? '★' : '☆'}</span>
+      {big && <span>{saved ? 'Saved' : 'Save'}</span>}
+    </button>
   );
 }

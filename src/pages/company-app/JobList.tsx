@@ -6,6 +6,7 @@ import { payText } from '../student-app/Jobs';
 import { useAccess } from './access';
 import Frame from './Frame';
 import { daysSince, fewWentOn, jobTypeText } from './people';
+import { ChooseAll, Confirm, ManyBar, eachOf, tellBatch, useMany } from './Many';
 import './jobs.css';
 import './people.css';
 
@@ -86,12 +87,23 @@ const FILTERS: { key: string; label: string; has: (j: JobSummary) => boolean }[]
   { key: 'CLOSED', label: 'Closed', has: (j) => j.status === 'CLOSED' },
 ];
 
+/** The narrower cuts beside the tabs. */
+const MORE: { key: string; label: string; has: (j: JobSummary) => boolean }[] = [
+  { key: 'all', label: 'Any job', has: () => true },
+  { key: 'closing', label: 'Closing within 7 days', has: (j) => j.status === 'PUBLISHED' && daysLeft(j) > 0 && daysLeft(j) <= 7 },
+  { key: 'waiting', label: 'Waiting for a college to answer', has: (j) => j.status === 'PUBLISHED' && j.colleges.some((c) => c.status === 'PENDING') },
+  { key: 'none', label: 'No applicants yet', has: (j) => j.status === 'PUBLISHED' && j.applicationCount === 0 },
+  { key: 'ended', label: 'Applications ended, still open', has: (j) => j.status === 'PUBLISHED' && daysLeft(j) <= 0 },
+];
+
 export function CompanyJobList() {
   const may = useAccess().edits('jobs');
   const [jobs, setJobs] = useState<JobSummary[] | null>(null);
   const [q, setQ] = useState('');
   const [only, setOnly] = useState('ALL');
   const [sort, setSort] = useState<Sort>('needs');
+  const [more, setMore] = useState('all');
+  const [kind, setKind] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
 
@@ -110,6 +122,8 @@ export function CompanyJobList() {
   const shown = list
     .filter(FILTERS.find((f) => f.key === only)!.has)
     .filter((j) => !needle || `${j.title} ${j.location ?? ''}`.toLowerCase().includes(needle))
+    .filter(MORE.find((m) => m.key === more)!.has)
+    .filter((j) => !kind || j.jobType === kind)
     .sort((a, b) => {
       if (sort === 'opened' && a.opened !== b.opened) return b.opened - a.opened;
       if (sort === 'applied' && a.applicationCount !== b.applicationCount) return b.applicationCount - a.applicationCount;
@@ -124,6 +138,8 @@ export function CompanyJobList() {
   const [first, second] = [...open].sort((a, b) => b.opened - a.opened);
   const favourite = first && second && first.opened > second.opened ? first.id : null;
   const closing = open.filter((j) => daysLeft(j) > 0 && daysLeft(j) <= 7).length;
+  const kinds = [...new Set(list.map((j) => j.jobType))];
+  const many = useMany(shown, (j) => j.id);
 
   return (
     <Frame>
@@ -183,8 +199,39 @@ export function CompanyJobList() {
               </select>
               <input className="jb-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a job or a city" aria-label="Search jobs" />
             </div>
+            <div className="jl-find">
+              <select value={more} onChange={(e) => setMore(e.target.value)} aria-label="Show">
+                {MORE.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label} ({list.filter((j) => FILTERS.find((f) => f.key === only)!.has(j) && m.has(j)).length})
+                  </option>
+                ))}
+              </select>
+              {kinds.length > 1 && (
+                <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type">
+                  <option value="">Every type</option>
+                  {kinds.map((k) => (
+                    <option key={k} value={k}>
+                      {jobTypeText(k)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
         )}
+        {may && many.chosen.length > 0 && (
+          <JobsBar
+            chosen={many.chosen}
+            onClear={many.clear}
+            onDone={(text) => {
+              setSaid(text);
+              many.clear();
+              void load();
+            }}
+          />
+        )}
+        {may && shown.length > 1 && <ChooseAll total={shown.length} all={many.all} onToggle={many.toggleAll} />}
         {list.length > 0 && shown.length === 0 && (
           <p className="sa-empty">{only === 'NEEDS' && !needle ? 'Nothing needs you right now.' : 'No jobs match that.'}</p>
         )}
@@ -195,6 +242,8 @@ export function CompanyJobList() {
               key={j.id}
               job={j}
               may={may}
+              picked={many.has(j)}
+              onPick={() => many.toggle(j)}
               favourite={j.id === favourite}
               onDone={(text) => {
                 setSaid(text);
@@ -208,7 +257,21 @@ export function CompanyJobList() {
   );
 }
 
-function JobCard({ job: j, may, favourite, onDone }: { job: JobSummary; may: boolean; favourite: boolean; onDone: (said: string) => void }) {
+function JobCard({
+  job: j,
+  may,
+  favourite,
+  picked,
+  onPick,
+  onDone,
+}: {
+  job: JobSummary;
+  may: boolean;
+  favourite: boolean;
+  picked: boolean;
+  onPick: () => void;
+  onDone: (said: string) => void;
+}) {
   const navigate = useNavigate();
   const [doing, setDoing] = useState<Doing | null>(null);
   const [busy, setBusy] = useState(false);
@@ -251,9 +314,10 @@ function JobCard({ job: j, may, favourite, onDone }: { job: JobSummary; may: boo
   ];
 
   return (
-    <li className={next.needs ? 'needs-you' : ''}>
+    <li className={`${next.needs ? 'needs-you' : ''} ${picked ? 'is-picked' : ''}`}>
       <div className="jl-top">
         <p>
+          {may && <input type="checkbox" className="jl-pick" checked={picked} onChange={onPick} aria-label={`Choose ${j.title}`} />}
           <span className={`jl-pill is-${j.status.toLowerCase()}`}>{open ? 'Open' : j.status === 'DRAFT' ? 'Draft' : 'Closed'}</span>
           {open && (
             <span className={left <= 7 ? 'is-soon' : ''}>
@@ -456,5 +520,112 @@ function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * What can be done to several jobs at once: give them longer, close them, or
+ * delete drafts. Each fits only some jobs; the bar says how many, and the
+ * answer names any it could not do.
+ */
+function JobsBar({ chosen, onClear, onDone }: { chosen: JobSummary[]; onClear: () => void; onDone: (said: string) => void }) {
+  const [open, setOpen] = useState<Doing | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const live = chosen.filter((j) => j.status === 'PUBLISHED');
+  const drafts = chosen.filter((j) => j.status === 'DRAFT');
+  const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const latest = live.reduce((m, j) => Math.max(m, new Date(j.deadline).getTime()), Date.now());
+  const earliest = new Date(latest + DAY);
+  const [day, setDay] = useState(local(new Date(earliest.getTime() + 13 * DAY)));
+  const show = (d: Doing) => {
+    setError(null);
+    setOpen((cur) => (cur === d ? null : d));
+  };
+
+  async function run(items: JobSummary[], call: (j: JobSummary) => Promise<unknown>, verb: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await eachOf(items, (j) => j.title, call);
+      setOpen(null);
+      onDone(tellBatch(r.done, 'job', verb, r.skipped));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ManyBar
+      label={n(chosen.length, 'job') + ' chosen'}
+      error={error}
+      onClear={onClear}
+      actions={
+        <>
+          {live.length > 0 && (
+            <button type="button" className={`sa-btn is-small is-ghost ${open === 'extend' ? 'is-on' : ''}`} onClick={() => show('extend')}>
+              Extend the closing date
+            </button>
+          )}
+          {live.length > 0 && (
+            <button type="button" className={`sa-btn is-small is-ghost ${open === 'close' ? 'is-on' : ''}`} onClick={() => show('close')}>
+              Close
+            </button>
+          )}
+          {drafts.length > 0 && (
+            <button type="button" className={`sa-btn is-small is-ghost ${open === 'remove' ? 'is-on' : ''}`} onClick={() => show('remove')}>
+              Delete drafts
+            </button>
+          )}
+        </>
+      }
+    >
+      {open === 'extend' && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const iso = new Date(`${day}T23:59:00`).toISOString();
+            void run(live, (j) => jobApi.extend(j.id, iso), `open until ${dateText(iso)}; their colleges have been told`);
+          }}
+        >
+          <p>
+            <b>Keep {n(live.length, 'open job')} open until</b> one date.{' '}
+            {chosen.length > live.length && `${n(chosen.length - live.length, 'draft or closed job', 'drafts or closed jobs')} left as they are. `}
+            A date can only be made later, and each job's colleges are told.
+          </p>
+          <input type="date" required min={local(earliest)} max={local(new Date(Date.now() + 365 * DAY))} value={day} onChange={(e) => setDay(e.target.value)} />
+          <Confirm busy={busy} yes={`Extend ${live.length}`} onCancel={() => setOpen(null)} />
+        </form>
+      )}
+      {open === 'close' && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(live, (j) => jobApi.close(j.id), 'closed');
+          }}
+        >
+          <p>
+            <b>Close {n(live.length, 'job')}?</b> No one else can apply, and you cannot open them again. Everyone who applied stays.
+          </p>
+          <Confirm busy={busy} yes={`Yes, close ${live.length}`} onCancel={() => setOpen(null)} />
+        </form>
+      )}
+      {open === 'remove' && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(drafts, (j) => jobApi.remove(j.id), 'deleted');
+          }}
+        >
+          <p>
+            <b>Delete {n(drafts.length, 'draft')}?</b> They cannot be brought back. Open and closed jobs are left as they are.
+          </p>
+          <Confirm busy={busy} yes={`Yes, delete ${drafts.length}`} onCancel={() => setOpen(null)} />
+        </form>
+      )}
+    </ManyBar>
   );
 }

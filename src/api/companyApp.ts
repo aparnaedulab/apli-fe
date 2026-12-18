@@ -177,6 +177,8 @@ export interface SharedWork {
     course: string | null;
     batch: string | null;
     cgpa: number | null;
+    /** Their recorded introduction, when they have applied to this company and made one. */
+    introVideo?: { url: string; seconds: number | null } | null;
   };
   simulation: { title: string; field: string; company: string };
   certificateCode: string | null;

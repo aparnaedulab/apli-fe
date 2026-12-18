@@ -39,15 +39,26 @@ import { CompanySimulationList } from './pages/company-app/Simulations';
 import CompanySimulationEditor from './pages/company-app/Editor';
 import CompanyAnalytics from './pages/company-app/Analytics';
 import { CompanyOffers } from './pages/company-app/Offers';
+import CompanyReports from './pages/company-app/Reports';
+import { CompanyTest, CompanyTests } from './pages/company-app/Tests';
+import { CompanyGroupDiscussion, CompanyGroupDiscussions } from './pages/company-app/GroupDiscussions';
 import { CompanyShared } from './pages/company-app/Work';
 import CompanyWorkDesk from './pages/company-app/WorkDesk';
 import { CompanyInterviewList, CompanyInterviewEditor } from './pages/company-app/Interviews';
 import CompanyInterviewInvite from './pages/company-app/InterviewInvite';
+import CompanyCodePad from './pages/company-app/CodePad';
+import StudentCodePad from './pages/student-app/CodePad';
+import CompanyInterviewRoom from './pages/company-app/InterviewRoom';
+import CompanyGroupDiscussionRoom from './pages/company-app/GroupDiscussionRoom';
+import StudentInterviewRoom from './pages/student-app/InterviewRoom';
 import StudentInterviews from './pages/student-app/Interviews';
+import StudentTests, { TakeTest } from './pages/student-app/Tests';
 import StudentCertificates from './pages/student-app/Certificates';
 import StudentJobDetail from './pages/student-app/JobDetail';
 import StudentStartTest from './pages/student-app/StartTest';
 import MockProgress from './pages/student-app/MockProgress';
+import PrepPlanPage from './pages/student-app/PrepPlan';
+import { CompanyHubPage, CompanyPracticePage, CompanyPrepList } from './pages/student-app/CompanyPrep';
 import Prepare from './pages/student-app/Prepare';
 import Practice from './pages/student-app/Practice';
 import GroupDiscussion from './pages/student-app/GroupDiscussion';
@@ -605,6 +616,10 @@ export default function App() {
       {(
         [
           ['/student/prepare', <Prepare />],
+          ['/student/prepare/plan', <PrepPlanPage />],
+          ['/student/companies', <CompanyPrepList />],
+          ['/student/companies/:id', <CompanyHubPage />],
+          ['/student/companies/:id/practice/:setId', <CompanyPracticePage />],
           ['/student/practice', <Practice />],
           ['/student/gd', <GroupDiscussion />],
           ['/student/interview', <MockInterview />],
@@ -649,6 +664,22 @@ export default function App() {
         element={
           <RequireAuth roles={['CANDIDATE']}>
             <StudentStartTest />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/assessments"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentTests />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/assessments/:id"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <TakeTest />
           </RequireAuth>
         }
       />
@@ -810,6 +841,30 @@ export default function App() {
         }
       />
       <Route
+        path="/company/tests"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyTests />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/tests/:id"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyTest />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/reports"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyReports />
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/company/offers"
         element={
           <RequireAuth roles={['COMPANY']}>
@@ -826,10 +881,66 @@ export default function App() {
         }
       />
       <Route
+        path="/company/interviews/group-discussions"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyGroupDiscussions />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/interviews/group-discussions/:id/call"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyGroupDiscussionRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/interviews/group-discussions/:id"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyGroupDiscussion />
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/company/interviews/new"
         element={
           <RequireAuth roles={['COMPANY']}>
             <CompanyInterviewEditor />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/interviews/invites/:inviteId/call"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyInterviewRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/interviews/:inviteId/call"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentInterviewRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/interviews/code-pads/:id"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyCodePad />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/interviews/code-pads/:id"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentCodePad />
           </RequireAuth>
         }
       />

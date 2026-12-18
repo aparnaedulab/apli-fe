@@ -10,6 +10,7 @@ import { OfferButton } from './Offers';
 import { daysSince, jobTypeText, STAGE, useFromTop, WORK_STATUS, Worth } from './people';
 import { Background, Card, Part, Progress, WorkCard } from './Student';
 import { ReviewDecision, WorkRead } from './Work';
+import { ChooseAll, Confirm, ManyBar, count, eachOf, tellBatch, useMany } from './Many';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -42,6 +43,10 @@ export default function WorkDesk() {
   const [sort, setSort] = useState('oldest');
   /** What the last decision did. Gone once they look at somebody else. */
   const [said, setSaid] = useState<string | null>(null);
+  const [college, setCollege] = useState('');
+  const [minTests, setMinTests] = useState('');
+  const [within, setWithin] = useState('');
+  const mayDecide = useAccess().edits('work');
 
   useEffect(() => {
     companyAppApi
@@ -65,9 +70,15 @@ export default function WorkDesk() {
   const sims = [...new Map(all.map((r) => [r.simulation.id, r.simulation.title]))].sort((a, b) => a[1].localeCompare(b[1]));
   const mine = all.filter((r) => !sim || r.simulation.id === sim);
   const needle = q.trim().toLowerCase();
+  const colleges = [...new Set(all.map((r) => r.student.college ?? ''))].sort((a, b) => a.localeCompare(b));
   const shown = mine
     .filter((r) => r.status === SHOW[show].status && (!needle || `${r.student.name} ${r.student.college ?? ''}`.toLowerCase().includes(needle)))
+    .filter((r) => !college || (r.student.college ?? '') === college)
+    .filter((r) => !minTests || (r.tests !== null && (r.tests.score / r.tests.total) * 100 >= Number(minTests)))
+    .filter((r) => !within || Date.now() - new Date(r.submittedAt).getTime() <= Number(within) * 86_400_000)
     .sort(SORTS[sort]!.by);
+  const many = useMany(shown, (r) => r.runId);
+  const picking = mayDecide && show === 'waiting';
 
   const elsewhere = sim ? all.filter((r) => r.status === SHOW[show].status && r.simulation.id !== sim).length : 0;
 
@@ -114,10 +125,44 @@ export default function WorkDesk() {
                 </div>
               )}
             </div>
+            <div className="jl-find of-filters">
+              {colleges.length > 1 && (
+                <select value={college} onChange={(e) => setCollege(e.target.value)} aria-label="College or department">
+                  <option value="">Every college or department</option>
+                  {colleges.map((c) => (
+                    <option key={c || '-'} value={c}>
+                      {c || 'College not given'}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select value={minTests} onChange={(e) => setMinTests(e.target.value)} aria-label="Test score">
+                <option value="">Any test score</option>
+                <option value="100">All test answers right</option>
+                <option value="80">Tests 80% or more</option>
+                <option value="60">Tests 60% or more</option>
+              </select>
+              <select value={within} onChange={(e) => setWithin(e.target.value)} aria-label="Handed in">
+                <option value="">Handed in any time</option>
+                <option value="7">In the last 7 days</option>
+                <option value="30">In the last 30 days</option>
+              </select>
+            </div>
             <p className={said ? 'jl-said' : ''} role="status">
               {said}
             </p>
-            {shown.length === 0 && !needle ? (
+            {picking && many.chosen.length > 0 && (
+              <ApproveBar
+                chosen={many.chosen}
+                onClear={many.clear}
+                onDone={(text, next) => {
+                  setSaid(text);
+                  many.clear();
+                  if (next) setItems(next);
+                }}
+              />
+            )}
+            {shown.length === 0 && !needle && !college && !minTests && !within ? (
               <div className="sa-empty">
                 {elsewhere > 0 ? (
                   <>
@@ -142,9 +187,11 @@ export default function WorkDesk() {
                     ))}
                   </select>
                   {shown.length === 0 && <p className="wd-count">No one matches that.</p>}
+                  {picking && <ChooseAll total={shown.length} all={many.all} onToggle={many.toggleAll} />}
                   <ul className="wd-list">
                     {shown.map((r) => (
-                      <li key={r.runId}>
+                      <li key={r.runId} className={picking ? 'wd-pick' : ''}>
+                        {picking && <input type="checkbox" checked={many.has(r)} onChange={() => many.toggle(r)} aria-label={`Choose ${r.student.name}'s work`} />}
                         <button type="button" aria-pressed={item?.runId === r.runId} className={item?.runId === r.runId ? 'is-on' : ''} onClick={() => go({ work: r.runId })}>
                           <b>{r.student.name}</b>
                           <span>{r.simulation.title}</span>
@@ -185,6 +232,62 @@ export default function WorkDesk() {
         )}
       </div>
     </Frame>
+  );
+}
+
+/**
+ * Approving several pieces of work at once, for the clear passes. Work with
+ * answers the same as another student's is never approved in a batch: it is
+ * left out, to be read one at a time.
+ */
+function ApproveBar({ chosen, onClear, onDone }: { chosen: HandedIn[]; onClear: () => void; onDone: (said: string, next?: HandedIn[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const flagged = chosen.filter((r) => r.sameAsAnother.length > 0);
+  const clear = chosen.filter((r) => r.sameAsAnother.length === 0 && r.status === 'IN_REVIEW');
+
+  async function approve() {
+    setBusy(true);
+    let latest: HandedIn[] | undefined;
+    const r = await eachOf(clear, (x) => x.student.name, async (x) => {
+      latest = await companyAppApi.decide(x.runId, 'approve', note.trim() || undefined);
+    });
+    setBusy(false);
+    setOpen(false);
+    setNote('');
+    const left = flagged.map((x) => ({ name: x.student.name, reason: 'answers the same as another student; read it yourself' }));
+    onDone(tellBatch(r.done, 'piece of work', 'approved; each student has their certificate', [...left, ...r.skipped]), latest);
+  }
+
+  return (
+    <ManyBar
+      label={`${count(chosen.length, 'piece of work', 'pieces of work')} chosen`}
+      onClear={onClear}
+      actions={
+        <button type="button" className={`sa-btn is-small is-ghost ${open ? 'is-on' : ''}`} onClick={() => setOpen((o) => !o)}>
+          Approve
+        </button>
+      }
+    >
+      {open && (
+        <form
+          className="bb-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void approve();
+          }}
+        >
+          <p>
+            <b>Approve {count(clear.length, 'piece of work', 'pieces of work')}?</b> Each student gets a verified certificate and is told.
+            {flagged.length > 0 &&
+              ` ${count(flagged.length, 'piece', 'pieces')} with answers the same as another student's ${flagged.length === 1 ? 'is' : 'are'} left out, to read one at a time.`}
+          </p>
+          <input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="A note each student sees (optional)" />
+          <Confirm busy={busy} disabled={clear.length === 0} yes={`Yes, approve ${clear.length}`} onCancel={() => setOpen(false)} />
+        </form>
+      )}
+    </ManyBar>
   );
 }
 

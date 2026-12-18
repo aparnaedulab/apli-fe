@@ -613,3 +613,392 @@ a.pp-card:hover {
   position: sticky;
   top: 80px;
 }
+
+/* The 60 to 90-day plan */
+.plan-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.plan-banner b {
+  display: block;
+  font-size: 16px;
+}
+
+.plan-banner .pp-go {
+  font-size: 20px;
+  color: var(--sa-blue);
+}
+
+.plan-lengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.plan-length {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-length:hover:not(:disabled) {
+  border-color: var(--sa-blue);
+}
+
+.plan-length b {
+  font-size: 20px;
+}
+
+.plan-length small {
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.plan-progress {
+  height: 10px;
+  margin-bottom: 12px;
+  border-radius: 99px;
+  background: var(--sa-soft);
+  overflow: hidden;
+}
+
+.plan-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--sa-blue);
+}
+
+.plan-weeks {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-week {
+  padding: 16px 20px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.plan-week.is-now {
+  border-color: var(--sa-blue);
+  box-shadow: 0 0 0 3px var(--sa-blue-soft);
+}
+
+.plan-week h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.plan-tasks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-tasks li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.plan-tasks input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.plan-tasks label {
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.plan-tasks small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.plan-tasks li.is-done b {
+  color: var(--sa-ink-3);
+  text-decoration: line-through;
+}
+
+/* Practice levels */
+.pp-level {
+  color: var(--sa-blue);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.pp-levelup {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sa-soft);
+  font-size: 14px;
+}
+
+.pp-levelup.is-up {
+  background: var(--sa-blue-soft);
+  color: var(--sa-ink);
+  font-weight: 600;
+}
+
+.pp-adapt {
+  margin: 12px 0 0;
+}
+
+/* Company preparation hubs */
+.cp-hubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-hub-card {
+  display: grid;
+  gap: 12px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.cp-hub-card:hover {
+  border-color: var(--sa-blue);
+}
+
+.cp-hub-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.cp-hub-top > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cp-hub-top small,
+.cp-hub-facts {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.cp-hub-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.cp-hub-facts b {
+  color: var(--sa-ink);
+}
+
+.cp-hub-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.cp-hub-head h1 {
+  margin: 0;
+}
+
+.cp-process {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-process li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--sa-soft);
+  font-size: 14px;
+}
+
+.cp-process small {
+  color: var(--sa-ink-2);
+}
+
+.cp-about {
+  white-space: pre-line;
+}
+
+.cp-practice {
+  max-width: 820px;
+}
+
+.cp-questions {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-questions li.is-right {
+  border-color: var(--sa-green, #1a9e5c);
+}
+
+.cp-questions li.is-wrong {
+  border-color: #e0855b;
+}
+
+.cp-q-head {
+  margin: 0 0 6px;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+/* Tuning a resume for a role */
+.rf .pp-field select {
+  max-width: 520px;
+}
+
+.rf-body {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.rf-body h3 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+}
+
+.rf-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sa-blue-soft);
+}
+
+.rf-score > b {
+  font-size: 28px;
+}
+
+.rf-score > span {
+  display: grid;
+  flex: 1;
+  min-width: 200px;
+  font-size: 14px;
+}
+
+.rf-score small {
+  color: var(--sa-ink-2);
+}
+
+.rf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.rf-chips li {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--sa-soft);
+  font-size: 13px;
+}
+
+.rf-chips li.is-ok {
+  background: #e3f6ec;
+  color: #11603a;
+}
+
+.rf-chips li.is-no {
+  background: #fdeee6;
+  color: #8a3a12;
+}
+
+.rf-chips i {
+  font-size: 11.5px;
+}
+
+.rf-entries {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.rf-entries small {
+  display: block;
+  color: var(--sa-ink-2);
+}
+
+.rf-checks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.rf-checks li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 6px;
+}
+
+.rf-checks li.is-ok > span:first-child {
+  color: #11603a;
+}
+
+.rf-checks li.is-no > span:first-child {
+  color: #b4501c;
+  font-weight: 700;
+}
+
+.rf-checks small {
+  display: block;
+  color: var(--sa-ink-2);
+}

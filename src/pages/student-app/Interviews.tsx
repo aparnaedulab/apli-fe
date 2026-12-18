@@ -10,6 +10,9 @@ import {
   type StudentRound,
 } from '../../api/interviewInvites';
 import Shell, { CompanyTile } from './Shell';
+import { assessmentApi } from '../../api/assessments';
+import { studentPadApi } from '../../api/codePads';
+import { studentCallApi, type CallState } from '../../api/calls';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -38,6 +41,20 @@ export default function Interviews() {
   }, []);
 
   const waiting = invites?.filter((i) => i.status === 'PENDING').length ?? 0;
+  // Tests companies sent: their own page, pointed to from here.
+  const [tests, setTests] = useState<{ toTake: number; all: number } | null>(null);
+  useEffect(() => {
+    assessmentApi
+      .mine()
+      .then((rows) => setTests({ toTake: rows.filter((r) => r.status === 'ASSIGNED').length, all: rows.length }))
+      .catch(() => setTests(null));
+  }, []);
+
+  // A coding pad an interviewer opened: straight to it.
+  const [pads, setPads] = useState<{ id: string; inviteId: string }[]>([]);
+  useEffect(() => {
+    studentPadApi.open().then(setPads).catch(() => setPads([]));
+  }, []);
 
   return (
     <Shell>
@@ -55,6 +72,24 @@ export default function Interviews() {
         </div>
       </section>
       <div className="sa-wrap sa-body">
+        {pads.map((p) => (
+          <Link key={p.id} to={`/student/interviews/code-pads/${p.id}`} className="st-banner is-due">
+            <span>
+              <b>Your interviewer opened a coding pad{invites?.find((i) => i.id === p.inviteId) ? ` for ${invites.find((i) => i.id === p.inviteId)!.company.name}` : ''}</b>
+              <small>Open it during your interview to write code together.</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        ))}
+        {tests && tests.all > 0 && (
+          <Link to="/student/assessments" className={`st-banner ${tests.toTake ? 'is-due' : ''}`}>
+            <span>
+              <b>{tests.toTake ? `${tests.toTake} test${tests.toTake === 1 ? '' : 's'} to take` : 'Your tests from companies'}</b>
+              <small>{tests.toTake ? 'A company you applied to sent you a test.' : 'See your results.'}</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
         {error && <p className="sa-alert">{error}</p>}
         {!invites && !error && <p className="sa-loading">Loading…</p>}
         {invites && invites.length === 0 && (
@@ -150,6 +185,7 @@ function InviteCard({ invite: i, onChange }: { invite: StudentInvite; onChange: 
       {error && <p className="sa-alert">{error}</p>}
 
       {current && <CurrentRound invite={i} round={current} onChange={onChange} />}
+      {current && <JoinCall inviteId={i.id} />}
 
       {i.status === 'OFFERED' && (
         <p className="of-next">
@@ -456,6 +492,23 @@ function VideoRound({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The way into the video call for the round the student is in, once there is one. */
+function JoinCall({ inviteId }: { inviteId: string }) {
+  const [state, setState] = useState<CallState | null>(null);
+  useEffect(() => {
+    studentCallApi.state(inviteId).then(setState).catch(() => setState(null));
+  }, [inviteId]);
+  if (!state?.available || !state.startsAt) return null;
+  return (
+    <div className="iv-call">
+      <Link to={`/student/interviews/${inviteId}/call`} className={`sa-btn ${state.open ? '' : 'is-ghost'}`}>
+        {state.open ? 'Join the video call' : 'The video call'}
+      </Link>
+      <small className="iv-muted">{state.open ? 'Open now. Your interviewer lets you in from the lobby.' : state.opensAt ? `Opens ${slotText(state.opensAt)}, 10 minutes before.` : state.reason}</small>
     </div>
   );
 }

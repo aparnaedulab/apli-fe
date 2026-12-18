@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { CompanyReadiness } from './practice';
 
 export interface Education {
   id: string;
@@ -168,6 +169,8 @@ export interface Profile {
   completion: { percent: number; sections: CompletionSection[] };
   /** What they chose last time they built one here, if they ever have. */
   resumeBuild: ResumeBuild | null;
+  /** Their optional recorded introduction, up to a minute. */
+  introVideo: { url: string; seconds: number | null; at: string } | null;
 }
 
 type P = { profile: Profile };
@@ -228,6 +231,19 @@ export const candidateApi = {
 
   buildResume: (build: ResumeBuild & { name?: string }) =>
     api.post<{ url: string; resume: SavedResume; profile: Profile }>('/candidate/resume/build', build),
+
+  /** Save a recorded introduction of up to a minute; replaces the last one. */
+  saveIntroVideo: (video: Blob, seconds: number) => {
+    const form = new FormData();
+    form.append('file', video, video.type.includes('mp4') ? 'intro.mp4' : 'intro.webm');
+    form.append('seconds', String(Math.max(1, Math.round(seconds))));
+    return api.upload<{ profile: Profile }>('/candidate/intro-video', form).then((r) => r.profile);
+  },
+
+  removeIntroVideo: () => api.delete<{ profile: Profile }>('/candidate/intro-video').then((r) => r.profile),
+
+  /** How this version reads against one role, and to hiring software. Nothing is stored. */
+  resumeFit: (jobId: string, build: ResumeBuild) => api.post<ResumeFit>('/candidate/resume/fit', { jobId, build }),
 
   saveSkills: (skills: string[]) =>
     api.put<P>('/candidate/skills', { skills }).then((r) => r.profile),
@@ -295,6 +311,10 @@ export interface JobCard {
   /** Everyone who has applied, the turned-down included. */
   applicants: number;
   applicationStatus: string | null;
+  /** Kept by this student to come back to. */
+  saved: boolean;
+  /** How ready the student is for this role's rounds, out of 100; null until enough is measured. A guide, not a gate. */
+  readiness: number | null;
   /** Present only where the institution has the honest offer card. */
   ctcFixed?: string | null;
   stipendPerMonth?: string | null;
@@ -322,6 +342,8 @@ export interface OfferCard {
 }
 
 export interface StudentJobDetail {
+  /** How ready the student is for this role's rounds: a guide before applying, never a gate. Null if it could not be worked out. */
+  readiness: (CompanyReadiness & { disclaimer: string }) | null;
   job: {
     id: string;
     companyId: string;
@@ -395,6 +417,8 @@ export interface StudentJobDetail {
     postedAt: string | null;
     /** Everyone who has applied, the turned-down included. */
     applicants: number;
+    /** Kept by this student to come back to. */
+    saved: boolean;
     company: {
       id: string;
       name: string;
@@ -499,6 +523,10 @@ export const studentJobsApi = {
 
   get: (id: string) => api.get<StudentJobDetail>(`/candidate/jobs/${id}`),
 
+  /** Keep a job to come back to, or stop keeping it. */
+  save: (id: string, on: boolean) =>
+    on ? api.put<{ saved: boolean }>(`/candidate/jobs/${id}/save`) : api.delete<{ saved: boolean }>(`/candidate/jobs/${id}/save`),
+
   apply: (
     id: string,
     body: {
@@ -517,3 +545,15 @@ export const studentJobsApi = {
       .get<{ applications: MyApplication[] }>('/candidate/jobs/mine/applications')
       .then((r) => r.applications),
 };
+
+/** One resume version read against one role. */
+export interface ResumeFit {
+  role: { title: string; company: string };
+  /** Share of the role's skills (required ones count double) and words the version carries. */
+  score: number | null;
+  skills: { name: string; required: boolean; onResume: boolean; onProfile: boolean }[];
+  keywords: { word: string; onResume: boolean }[];
+  entries: { id: string; kind: 'experience' | 'project'; title: string; matches: string[] }[];
+  checks: { ok: boolean; label: string; fix: string | null }[];
+  suggested: { headline: string; skills: string[]; name: string; layout: ResumeLayout };
+}

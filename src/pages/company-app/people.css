@@ -1402,3 +1402,969 @@ form.jl-ask {
 .jl-stages .is-stopped {
   background: var(--sa-orange-soft);
 }
+
+/* ── Applicants: filters, choosing many, and acting on them at once ── */
+.ja-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.af-toggle span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--sa-blue);
+  color: #fff;
+  font-size: 12px;
+}
+
+.af-toggle.is-on {
+  border-color: var(--sa-blue);
+}
+
+.af {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: end;
+  margin: 12px 0 4px;
+  padding: 14px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.af-field {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  font-size: 12.5px;
+  color: var(--sa-ink-2);
+}
+
+.af-field.is-narrow {
+  min-width: 0;
+  width: 120px;
+}
+
+.af-field select,
+.af-field input,
+.af-multi summary {
+  padding: 8px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.af-multi {
+  position: relative;
+}
+
+.af-multi summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 170px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.af-multi summary::-webkit-details-marker {
+  display: none;
+}
+
+.af-multi summary b {
+  font-weight: 400;
+}
+
+.af-multi summary i {
+  color: var(--sa-ink-2);
+  font-style: normal;
+  font-size: 11px;
+}
+
+.af-multi[open] summary {
+  border-color: var(--sa-blue);
+}
+
+.af-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  width: 300px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-card);
+  box-shadow: 0 12px 30px rgb(13 27 62 / 0.14);
+  color: var(--sa-ink);
+}
+
+.af-find {
+  margin-bottom: 4px;
+}
+
+.af-sub {
+  margin: 8px 0 2px;
+  color: var(--sa-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.af-opt,
+.af-mode label,
+.af-checks label,
+.wd-all {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--sa-ink);
+  cursor: pointer;
+}
+
+.af-mode {
+  display: flex;
+  gap: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--sa-line);
+}
+
+.af-none {
+  margin: 4px 0;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.af-checks {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+
+.af-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+
+.af-chips > span {
+  margin-right: 4px;
+  color: var(--sa-ink-2);
+}
+
+.af-chips button:not(.sa-quiet) {
+  padding: 4px 10px;
+  border: 1px solid var(--sa-blue);
+  border-radius: 99px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.wd-all {
+  padding: 2px 4px;
+  color: var(--sa-ink-2);
+}
+
+.wd-pick {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.wd-pick > input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+.wd-pick > button {
+  flex: 1;
+  min-width: 0;
+}
+
+.bb {
+  position: sticky;
+  z-index: 15;
+  top: 68px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--sa-blue);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  box-shadow: 0 8px 22px rgb(36 83 255 / 0.12);
+}
+
+.bb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bb-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.bb-acts .sa-btn.is-small {
+  margin-top: 0;
+}
+
+.bb-acts .is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.bb-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sa-line);
+  font-size: 14px;
+}
+
+.bb-form p {
+  margin: 0;
+}
+
+.bb-form input,
+.bb-form select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.bb-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bb-two label {
+  display: grid;
+  gap: 4px;
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+@media (max-width: 700px) {
+  .af-field,
+  .af-field.is-narrow,
+  .af-multi summary {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .af-pop {
+    width: 100%;
+  }
+
+  .bb {
+    top: 56px;
+  }
+
+  .bb-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Choosing jobs on the list of jobs. */
+.jl-pick {
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 0 0;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.jl-grid > li.is-picked {
+  border-color: var(--sa-blue);
+  box-shadow: 0 0 0 1px var(--sa-blue);
+}
+
+/* Offers: the narrower cuts, and a chosen offer. */
+.jl-find.of-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 10px 0 4px;
+}
+
+.of-list > li.is-picked {
+  border-color: var(--sa-blue);
+  box-shadow: 0 0 0 1px var(--sa-blue);
+}
+
+.of-list-head .jl-pick {
+  margin-top: 6px;
+}
+
+/* ── Applicants: the view switch, the board by stage, and the table ── */
+.ja-views button {
+  min-width: 64px;
+}
+
+.ja-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.ja-tools .jb-search,
+.ja-tools .wd-sim {
+  width: auto;
+  flex: 0 1 280px;
+}
+
+.jbd {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(230px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.jbd-col {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 160px;
+  padding: 10px;
+  border-radius: var(--sa-radius);
+  background: var(--sa-soft, #f3f6fc);
+}
+
+.jbd-col h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 4px 2px;
+  font-size: 13.5px;
+}
+
+.jbd-col h3 span {
+  color: var(--sa-ink-2);
+  font-weight: 600;
+}
+
+.jbd-col.is-hired h3 {
+  color: var(--sa-green, #0f9a6d);
+}
+
+.jbd-col.is-closed {
+  opacity: 0.85;
+}
+
+.jbd-none {
+  margin: 4px;
+  color: var(--sa-ink-3, #7d88a6);
+  font-size: 13px;
+}
+
+.jbd ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jbd li {
+  position: relative;
+}
+
+.jbd li > input {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.jbd li > button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jbd li > button:hover,
+.jbd li.is-picked > button {
+  border-color: var(--sa-blue);
+}
+
+.jbd li b {
+  font-size: 14px;
+}
+
+.jbd li span {
+  font-size: 12.5px;
+  color: var(--sa-ink-2);
+}
+
+.jbd li small {
+  color: var(--sa-blue);
+  font-size: 12px;
+}
+
+.jtb-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.jtb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.jtb th,
+.jtb td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sa-line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.jtb th {
+  position: sticky;
+  top: 0;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.jtb th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.jtb th button.is-on {
+  color: var(--sa-ink);
+}
+
+.jtb tbody tr:hover,
+.jtb tr.is-picked {
+  background: var(--sa-blue-soft);
+}
+
+.jtb tr:last-child td {
+  border-bottom: 0;
+}
+
+.jtb td.is-good {
+  color: var(--sa-green, #0f9a6d);
+  font-weight: 600;
+}
+
+.jtb-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sa-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jtb .jf-unit {
+  margin-left: 6px;
+}
+
+/* ── Tests the company sets ── */
+.ts-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-list a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.ts-list a:hover {
+  border-color: var(--sa-blue);
+}
+
+.ts-list a > span:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.ts-list small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ts-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ts-counts b {
+  margin-left: 4px;
+  color: var(--sa-ink);
+}
+
+.ts-counts .is-due,
+.ts-counts .is-due b {
+  color: #c2410c;
+}
+
+.ts {
+  display: grid;
+  gap: 18px;
+}
+
+.ts > .jb-seg {
+  justify-self: start;
+}
+
+.ts-form {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ts-where {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.ts-where label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  background: var(--sa-card);
+  cursor: pointer;
+}
+
+.ts-where label.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.ts-where span {
+  display: grid;
+  gap: 2px;
+}
+
+.ts-where small {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+.ts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.ts-note {
+  margin: 0;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.ts-fixed {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--sa-ink);
+  font-size: 14px;
+}
+
+.ts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.ts-actions .pe-gaps {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.ts-results tr.ts-open td {
+  padding: 0;
+  white-space: normal;
+  background: var(--sa-soft, #f3f6fc);
+}
+
+.ts-answers {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.ts-answers ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.ts-answers li p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  margin: 0 0 4px;
+}
+
+.ts-answers li p span {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ts-answers li.is-right p span {
+  color: var(--sa-green, #0f9a6d);
+}
+
+.ts-answers li.is-wrong p span {
+  color: #c2410c;
+}
+
+.ts-answers li.is-written p span {
+  color: var(--sa-blue);
+}
+
+.ts-answers .ts-line {
+  display: block;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.ts-answers blockquote {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--sa-blue);
+  background: var(--sa-card);
+  font-size: 13.5px;
+  white-space: pre-wrap;
+}
+
+.ts-decide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ts-decide input {
+  flex: 1 1 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.ts-where label input {
+  flex: none;
+  width: auto;
+  margin: 3px 0 0;
+}
+
+/* ── Group discussions ── */
+.gd {
+  display: grid;
+  gap: 20px;
+}
+
+.gd .st-h {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.gd-card {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.gd-card > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.gd-card small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.gd-card.is-due {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.gd-plan {
+  display: grid;
+  gap: 14px;
+}
+
+.gd-plan h2 {
+  margin: 0;
+}
+
+.gd-ready ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gd-ready li label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.gd-ready li.is-picked label {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+.gd-ready li input {
+  width: auto;
+  margin-top: 3px;
+}
+
+.gd-ready li span {
+  display: grid;
+  gap: 2px;
+}
+
+.gd-ready small,
+.gd-who {
+  display: block;
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+.gd-grid td {
+  vertical-align: middle;
+}
+
+.gd-grid th {
+  white-space: normal;
+  min-width: 96px;
+}
+
+.gd-marks {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.gd-marks button,
+.gd-pass button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--sa-line);
+  border-radius: 7px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.gd-marks button.is-on,
+.gd-pass button.is-on {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue);
+  color: #fff;
+}
+
+.gd-pass button.is-on.is-no {
+  border-color: #c2410c;
+  background: #c2410c;
+}
+
+.gd-marks button:disabled {
+  cursor: default;
+}
+
+.gd-pass {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.gd-grid tr.gd-notes td {
+  padding-top: 0;
+}
+
+.gd-grid tr:not(.gd-notes) td {
+  border-bottom: 0;
+}
+
+.gd-notes input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.gd-foot {
+  margin-top: 14px;
+}
+
+.gd-plan > .sa-btn {
+  justify-self: start;
+}
+
+.gd-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.gd-line input {
+  flex: 1 1 260px;
+  width: auto;
+}
+
+.gd-score {
+  min-width: 90px;
+  text-align: right;
+  font-size: 14px;
+}
+
+.gd-score.is-good {
+  color: var(--sa-green, #0f9a6d);
+}
+
+.gd-call {
+  display: grid;
+  gap: 12px;
+}
+
+.gd-attend ul {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+
+/* Beside the video: the marks grid only. */
+.gd-bare .dbx-card {
+  padding: 14px;
+}
+
+/* Sharing a past test as practice */
+.ts-share {
+  margin: -2px 0 0;
+  padding: 8px 18px 10px;
+}
+
+.ts-share label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.ts-share input {
+  margin-top: 3px;
+}
+
+.ts-share span {
+  display: grid;
+  gap: 2px;
+  font-size: 13.5px;
+}
+
+.ts-share small {
+  color: var(--sa-ink-2);
+}

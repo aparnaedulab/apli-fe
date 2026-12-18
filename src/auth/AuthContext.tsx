@@ -21,6 +21,8 @@ export interface AuthUser {
   fullName: string;
   role: Role;
   collegeId?: string;
+  /** A student of one of the university's own departments, rather than of an affiliated college. */
+  inUniversityUnit?: boolean;
   companyId?: string;
   candidateId?: string;
   /** The institution this session is standing in. */

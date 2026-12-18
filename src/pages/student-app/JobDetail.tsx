@@ -6,7 +6,7 @@ import RoundIcon from '../../components/RoundIcon';
 import { studentAppApi, type StudentProfile } from '../../api/studentApp';
 import { consentApi } from '../../api/consent';
 import Shell, { CompanyTile } from './Shell';
-import { APP_STATUS, payText } from './Jobs';
+import { APP_STATUS, payText, SaveButton } from './Jobs';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -114,6 +114,16 @@ export default function JobDetail() {
                 </p>
               </div>
               {status && <span className={`sa-status ${status.tone}`}>{status.label}</span>}
+              <SaveButton
+                big
+                saved={j.saved}
+                title={j.title}
+                onChange={(on) => {
+                  const put = (v: boolean) => setData((d) => (d ? { ...d, job: { ...d.job, saved: v } } : d));
+                  put(on);
+                  studentJobsApi.save(j.id, on).catch(() => put(!on));
+                }}
+              />
             </div>
           )}
         </div>
@@ -258,11 +268,19 @@ export default function JobDetail() {
                       </button>
                     )}
                     <span className="jd-muted">Your profile and certificates go to {j.company.name}. Free - you never pay to apply.</span>
+                    {data.readiness && (
+                      <a href="#ready" className="jd-ready-line">
+                        {data.readiness.score === null ? 'See how ready you are for this role' : `Your readiness for this role: ${data.readiness.score} / 100`}
+                        {data.readiness.missingSkills.length ? ` · ${data.readiness.missingSkills.length} skill${data.readiness.missingSkills.length === 1 ? '' : 's'} to add` : ''} ↓
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <p className="sa-alert">{data.blockedReason ?? 'You cannot apply to this role.'}</p>
                 )}
               </section>
+
+              {data.readiness && <ReadyPanel r={data.readiness} applied={Boolean(data.application)} companyId={j.companyId} />}
 
               {checks.length > 0 && (
                 <section className="sa-panel is-white">
@@ -285,5 +303,68 @@ export default function JobDetail() {
         )}
       </div>
     </Shell>
+  );
+}
+
+/**
+ * Before applying: how ready the student is for this role, from what its
+ * rounds test and the skills it asks for. A guide to what to do first,
+ * never a reason they cannot apply.
+ */
+function ReadyPanel({ r, applied, companyId }: { r: NonNullable<StudentJobDetail['readiness']>; applied: boolean; companyId: string }) {
+  const tone = r.score === null ? '' : r.score >= 70 ? 'is-good' : r.score >= 45 ? 'is-mid' : 'is-low';
+  return (
+    <section className="sa-panel is-white jd-ready" id="ready">
+      <h2>{applied ? 'How ready you are for this role' : 'Before you apply'}</h2>
+      <p className={`jd-ready-score ${tone}`}>
+        {r.score === null ? (
+          <>
+            <b>Not measured yet</b>
+            <small>Do a little practice and a mock test, and this fills in.</small>
+          </>
+        ) : (
+          <>
+            <b>{r.score} / 100</b>
+            <small>
+              {r.score >= 70 ? 'You look well prepared for its rounds.' : r.score >= 45 ? 'Close. One or two areas would help most.' : 'Worth preparing first: start with the step below.'}
+            </small>
+          </>
+        )}
+      </p>
+      <ul className="jd-ready-parts">
+        {r.parts.map((p) => (
+          <li key={p.label}>
+            <span>{p.label}</span>
+            {p.score === null ? (
+              <i>not measured</i>
+            ) : (
+              <span className="jd-bar-row">
+                <span className="jd-bar" role="img" aria-label={`${p.score} out of 100`}>
+                  <span style={{ width: `${p.score}%` }} />
+                </span>
+                <b>{p.score}</b>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {r.missingSkills.length > 0 && (
+        <p className="jd-muted">
+          {r.company} asks for: <b>{r.missingSkills.join(', ')}</b>. Your profile does not show {r.missingSkills.length === 1 ? 'it' : 'them'} yet.
+        </p>
+      )}
+      <Link className="jd-ready-next" to={r.next.to}>
+        <b>{r.next.title}</b>
+        <small>{r.next.why}</small>
+      </Link>
+      {!applied && <p className="jd-muted">You can apply whatever this says.</p>}
+      <Link className="pp-link" to={`/student/companies/${companyId}`}>
+        Prepare for {r.company} →
+      </Link>
+      <Link className="pp-link" to={`/student/resume?job=${r.jobId}`}>
+        Tune your resume for this role →
+      </Link>
+      <p className="jd-ready-note" role="note">{r.disclaimer}</p>
+    </section>
   );
 }

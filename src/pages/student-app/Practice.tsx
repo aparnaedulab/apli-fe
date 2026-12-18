@@ -146,6 +146,10 @@ function Overview({
             Review my mistakes ({o.toRetry})
           </button>
         </div>
+        <p className="pp-note pp-adapt">
+          Practice adapts to you: each topic has three levels. Get four of five right and the next set is harder; get
+          fewer than half and it eases off. Your level is yours alone.
+        </p>
       </section>
 
       {o.weakTopics.length > 0 && (
@@ -184,6 +188,7 @@ function Overview({
                 <th scope="col">Questions</th>
                 <th scope="col">You answered</th>
                 <th scope="col">Right</th>
+                <th scope="col">Your level</th>
                 <th scope="col">
                   <span className="sr-only">Start</span>
                 </th>
@@ -196,6 +201,9 @@ function Overview({
                   <td>{t.questions}</td>
                   <td>{t.attempts}</td>
                   <td>{t.accuracy === null ? '–' : `${t.accuracy}%`}</td>
+                  <td>
+                    <LevelDots level={t.level} />
+                  </td>
                   <td>
                     <button
                       type="button"
@@ -216,7 +224,19 @@ function Overview({
   );
 }
 
-type Marked = { chosen: number; correct: boolean; answerIndex: number; explanation: string | null };
+type Marked = { chosen: number; correct: boolean; answerIndex: number; explanation: string | null; level: 1 | 2 | 3; levelBefore: 1 | 2 | 3 };
+
+const LEVEL_WORDS = { 1: 'Level 1 of 3: the basics', 2: 'Level 2 of 3: exam standard', 3: 'Level 3 of 3: the hardest' } as const;
+
+/** Three dots, filled up to the level, with the level in words for screen readers. */
+function LevelDots({ level }: { level: 1 | 2 | 3 }) {
+  return (
+    <span className="pp-level" title={LEVEL_WORDS[level]}>
+      <span aria-hidden="true">{[1, 2, 3].map((n) => (n <= level ? '●' : '○')).join('')}</span>
+      <span className="sr-only">{LEVEL_WORDS[level]}</span>
+    </span>
+  );
+}
 
 function Runner({ session, onEnd }: { session: PracticeSession; onEnd: () => void }) {
   const [at, setAt] = useState(0);
@@ -289,6 +309,12 @@ function Runner({ session, onEnd }: { session: PracticeSession; onEnd: () => voi
       <div className="pp-q-head">
         <span>
           Question {at + 1} of {session.questions.length} · {SECTION_LABEL[q.section]}, {q.topic}
+          {session.level && (
+            <>
+              {' '}
+              · <LevelDots level={session.level} /> Level {session.level}
+            </>
+          )}
         </span>
         {left !== null && (
           <span className={`pp-timer${left < 60 ? ' is-low' : ''}`} aria-label={`${mins} left`}>
@@ -317,6 +343,13 @@ function Runner({ session, onEnd }: { session: PracticeSession; onEnd: () => voi
       {m && (
         <p className="pp-explain">
           <b>{m.correct ? 'Right.' : 'Not quite.'}</b> {m.explanation}
+        </p>
+      )}
+      {m && m.level !== m.levelBefore && (
+        <p className={`pp-levelup ${m.level > m.levelBefore ? 'is-up' : ''}`}>
+          {m.level > m.levelBefore
+            ? `Up to level ${m.level} in ${q.topic}. Your next set here will be harder.`
+            : `Back to level ${m.level} in ${q.topic} for now. Your next set here will rebuild the basics.`}
         </p>
       )}
       <div className="pp-row">

@@ -8,6 +8,8 @@ import CountryCodePicker from '../signup/CountryCodePicker';
 import { isValidMobile } from '../signup/phone';
 import Shell from './Shell';
 import '../signup/signup.css';
+import { IntroRecorder } from '../../components/IntroVideo';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 const LEVEL: Record<string, string> = { DIPLOMA: 'Diploma', UG: 'Undergraduate', PG: 'Postgraduate', PHD: 'PhD' };
 
@@ -18,6 +20,7 @@ const LEVEL: Record<string, string> = { DIPLOMA: 'Diploma', UG: 'Undergraduate',
  * batch were set at sign-up and are shown, not edited, here.
  */
 export default function Profile() {
+  const { word, Word } = useCollegeWord();
   const [data, setData] = useState<StudentProfile | null>(null);
   const [fields, setFields] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +167,7 @@ export default function Profile() {
                 <h2>Your studies</h2>
                 <dl className="sa-facts">
                   <div>
-                    <dt>College</dt>
+                    <dt>{Word}</dt>
                     <dd>{data.college ?? '—'}</dd>
                   </div>
                   <div>
@@ -186,7 +189,7 @@ export default function Profile() {
                   </label>
                   <label className="sa-field">
                     <span>
-                      CGPA <i>your college will verify this</i>
+                      CGPA <i>your {word} will verify this</i>
                     </span>
                     <input
                       type="number"
@@ -230,6 +233,10 @@ export default function Profile() {
                   <p>Everything a company looks for is here.</p>
                 )}
                 <p className="sa-panel-empty">{data.email} · only companies you share work with see these details.</p>
+              </section>
+              <section className="sa-panel is-white">
+                <h2>Your 60-second introduction</h2>
+                <IntroRecorder />
               </section>
             </aside>
           </div>

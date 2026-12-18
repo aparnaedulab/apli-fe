@@ -15,6 +15,7 @@ import {
 import Shell, { CompanyTile, Cover, MY_STATUS, SimulationTile } from './Shell';
 import { Progress } from './Home';
 import ShareDialog from './Share';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -109,6 +110,7 @@ export function StudentSimulationList() {
  * handed in again. Approved work is verified and can be shared.
  */
 export function StudentSimulationDetail() {
+  const { word } = useCollegeWord();
   const { slug = '' } = useParams();
   const [data, setData] = useState<SimulationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -266,7 +268,7 @@ export function StudentSimulationDetail() {
                   </ul>
                   {s.fromCollege > 0 && (
                     <p className="sa-peers">
-                      <span aria-hidden="true">●</span> {s.fromCollege} from your college finished this
+                      <span aria-hidden="true">●</span> {s.fromCollege} from your {word} finished this
                     </p>
                   )}
                 </section>

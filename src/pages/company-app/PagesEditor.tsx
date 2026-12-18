@@ -148,33 +148,13 @@ export default function PagesEditor({ pages, onChange }: { pages: PageDraft[]; o
                         <span className="ce-label">Test title</span>
                         <input value={p.title} onChange={(e) => set(i, { ...p, title: e.target.value })} />
                       </label>
-                      <ol className="pe-questions">
-                        {p.questions.map((q, qi) => (
-                          <li key={q.id ?? `q-${qi}`}>
-                            <QuestionEditor
-                              index={qi}
-                              q={q}
-                              onChange={(nq) => set(i, { ...p, questions: p.questions.map((x, k) => (k === qi ? nq : x)) })}
-                              onRemove={() => set(i, { ...p, questions: p.questions.filter((_, k) => k !== qi) })}
-                            />
-                          </li>
-                        ))}
-                      </ol>
-                      {p.questions.length < MAX_QUESTIONS &&
-                        (picking === i ? (
-                          <KindPicker
-                            first={p.questions.length === 0}
-                            onPick={(kind) => {
-                              set(i, { ...p, questions: [...p.questions, newQuestion(kind)] });
-                              setPicking(null);
-                            }}
-                            onCancel={p.questions.length ? () => setPicking(null) : undefined}
-                          />
-                        ) : (
-                          <button type="button" className="pe-addq" onClick={() => setPicking(i)}>
-                            + Add a question
-                          </button>
-                        ))}
+                      <QuestionsEditor
+                        questions={p.questions}
+                        max={MAX_QUESTIONS}
+                        picking={picking === i}
+                        onPicking={(on) => setPicking(on ? i : null)}
+                        onChange={(questions) => set(i, { ...p, questions })}
+                      />
                     </>
                   )}
                 </div>
@@ -194,6 +174,59 @@ export default function PagesEditor({ pages, onChange }: { pages: PageDraft[]; o
         </div>
       )}
     </div>
+  );
+}
+
+/** What a list of questions still needs, the same way a test page counts it. */
+export const questionGaps = (questions: QuestionDraft[]) => pageGaps({ kind: 'check', title: 'Test', questions });
+
+/**
+ * A list of questions, each added by first choosing its kind. Used for a
+ * simulation's quick check, and for a test taken on Apli.ai.
+ */
+export function QuestionsEditor({
+  questions,
+  max,
+  picking,
+  onPicking,
+  onChange,
+}: {
+  questions: QuestionDraft[];
+  max: number;
+  picking: boolean;
+  onPicking: (on: boolean) => void;
+  onChange: (q: QuestionDraft[]) => void;
+}) {
+  return (
+    <>
+      <ol className="pe-questions">
+        {questions.map((q, qi) => (
+          <li key={q.id ?? `q-${qi}`}>
+            <QuestionEditor
+              index={qi}
+              q={q}
+              onChange={(nq) => onChange(questions.map((x, k) => (k === qi ? nq : x)))}
+              onRemove={() => onChange(questions.filter((_, k) => k !== qi))}
+            />
+          </li>
+        ))}
+      </ol>
+      {questions.length < max &&
+        (picking ? (
+          <KindPicker
+            first={questions.length === 0}
+            onPick={(kind) => {
+              onChange([...questions, newQuestion(kind)]);
+              onPicking(false);
+            }}
+            onCancel={questions.length ? () => onPicking(false) : undefined}
+          />
+        ) : (
+          <button type="button" className="pe-addq" onClick={() => onPicking(true)}>
+            + Add a question
+          </button>
+        ))}
+    </>
   );
 }
 

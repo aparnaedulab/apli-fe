@@ -50,6 +50,12 @@ export interface ApplicantRow {
   /** Which campus they are on, for a role run across more than one. */
   collegeId: string | null;
   collegeName: string | null;
+  /** One of the university's own departments rather than an affiliated college. */
+  universityUnit: boolean;
+  graduationYear: number | null;
+  city: string | null;
+  /** Every skill on their profile, for the skills filter. */
+  skills: string[];
   course: string | null;
   specialisation: string | null;
 
@@ -210,7 +216,48 @@ export const applicantApi = {
     api.post<unknown>(`/company/applications/${id}/reject`, body),
   offer: (id: string) => api.post<unknown>(`/company/applications/${id}/offer`),
   hire: (id: string) => api.post<unknown>(`/company/applications/${id}/hire`),
+
+  /** One decision for many applicants of one job. Anyone it does not fit is skipped and named. */
+  bulk: (body: { jobId: string; ids: string[]; action: BulkAction; note?: string; message?: string; startsAt?: string }) =>
+    api.post<BulkResult>('/company/applications/bulk', body),
+
+  /** The chosen applicants (or all of a job's) as a spreadsheet. */
+  download: (jobId: string, ids: string[] | null, filename: string) =>
+    api.download(`/company/applications/export.xlsx?jobId=${encodeURIComponent(jobId)}${ids ? `&ids=${ids.join(',')}` : ''}`, filename),
 };
+
+/** How the company's hiring is going: counts and times, never a score of anybody. */
+export interface HiringReport {
+  period: { sinceDays: number | null; jobId: string | null };
+  jobs: { id: string; title: string }[];
+  funnel: { label: string; count: number }[];
+  offers: { made: number; accepted: number; declined: number; waiting: number; acceptance: number | null };
+  times: { toFirstAnswer: number | null; toOffer: number | null; toHire: number | null };
+  waiting: { count: number; oldestDays: number | null };
+  weeks: { start: string; applied: number; offered: number }[];
+  byCollege: { name: string; unit: boolean; applied: number; shortlisted: number; interviewed: number; offered: number; accepted: number; hired: number; shortlistRate: number | null }[];
+  byJob: { id: string; title: string; applied: number; shortlisted: number; interviewed: number; offered: number; accepted: number; hired: number; waiting: number; daysToAnswer: number | null }[];
+}
+
+const reportQuery = (days: string, jobId: string) => {
+  const p = new URLSearchParams();
+  if (days) p.set('days', days);
+  if (jobId) p.set('jobId', jobId);
+  const q = p.toString();
+  return q ? `?${q}` : '';
+};
+
+export const reportApi = {
+  get: (days: string, jobId: string) => api.get<HiringReport>(`/company/applications/report${reportQuery(days, jobId)}`),
+  download: (days: string, jobId: string) => api.download(`/company/applications/report.xlsx${reportQuery(days, jobId)}`, 'Hiring report.xlsx'),
+};
+
+export type BulkAction = 'shortlist' | 'reject' | 'interview';
+export interface BulkResult {
+  done: number;
+  names: string[];
+  skipped: { name: string; reason: string }[];
+}
 
 /* --- the student's own moves ----------------------------------------------- */
 

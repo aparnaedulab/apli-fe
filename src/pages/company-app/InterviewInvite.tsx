@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import RoundIcon from '../../components/RoundIcon';
 import { localNow } from '../../components/InviteToInterview';
 import { companyInviteApi, INVITE_STATUS, slotText, type CompanyInvite } from '../../api/interviewInvites';
 import Frame from './Frame';
+import { companyPadApi } from '../../api/codePads';
+import { companyCallApi, type CallState, type CallVisit } from '../../api/calls';
 import { useAccess } from './access';
 import { OfferButton } from './Offers';
 import './interviews.css';
@@ -174,6 +176,8 @@ export default function CompanyInterviewInvite() {
                   <When inv={inv} round={r} may={edits('interviews')} onSaved={setInv} />
                 )}
 
+                <CallBits inv={inv} order={r.order} current={current} may={edits('interviews')} />
+                <PadLink inv={inv} order={r.order} type={r.type} current={current} may={edits('interviews')} />
                 {current && edits('interviews') && <Verdict inv={inv} round={r} onSaved={setInv} />}
               </li>
             );
@@ -317,7 +321,7 @@ function When({
 }
 
 /** The company's verdict on the round the student is in. */
-function Verdict({
+export function Verdict({
   inv,
   round,
   onSaved,
@@ -402,6 +406,90 @@ function Verdict({
       <button type="button" className="sa-btn" disabled={!outcome || busy} onClick={() => void save()}>
         {busy ? 'Saving…' : 'Save the verdict'}
       </button>
+    </div>
+  );
+}
+
+/** Rounds the student and interviewer sit together: where a coding pad can open. */
+const NOT_LIVE = new Set(['VIDEO_INTERVIEW', 'WORK_SIMULATION', 'GROUP_DISCUSSION', 'RESUME_SCREEN', 'MCQ_TEST', 'ASSIGNMENT']);
+
+/** Open the coding pad on the round the student is in, or read the code from an earlier one. */
+function PadLink({ inv, order, type, current, may }: { inv: CompanyInvite; order: number; type: string; current: boolean; may: boolean }) {
+  const go = useNavigate();
+  const [pads, setPads] = useState<Awaited<ReturnType<typeof companyPadApi.ofInvite>> | null>(null);
+  const [fail, setFail] = useState<string | null>(null);
+  useEffect(() => {
+    companyPadApi.ofInvite(inv.id).then(setPads).catch(() => setPads([]));
+  }, [inv.id]);
+  const pad = pads?.find((p) => p.roundOrder === order);
+  const canOpen = current && may && !NOT_LIVE.has(type);
+  if (!pads || (!pad && !canOpen)) return null;
+  async function open() {
+    setFail(null);
+    try {
+      go(`/company/interviews/code-pads/${await companyPadApi.open(inv.id)}`);
+    } catch (e) {
+      setFail(e instanceof ApiError ? e.message : 'Could not open the coding pad.');
+    }
+  }
+  return (
+    <div className="pad-link">
+      {pad ? (
+        <Link to={`/company/interviews/code-pads/${pad.id}`} className="sa-btn is-ghost">
+          {pad.closedAt ? 'See the code' : 'Back to the coding pad'}
+        </Link>
+      ) : (
+        <button type="button" className="sa-btn is-ghost" onClick={() => void open()}>
+          Open a coding pad
+        </button>
+      )}
+      <small>
+        {pad
+          ? `${pad.lines} line${pad.lines === 1 ? '' : 's'} of code${pad.closedAt ? '' : ', still open'}`
+          : 'A shared code editor for this interview. The student sees it on their interview page.'}
+      </small>
+      {fail && <small className="sa-alert">{fail}</small>}
+    </div>
+  );
+}
+
+/** The video call on a round: the way in on the round the student is in, and who was in it. */
+function CallBits({ inv, order, current, may }: { inv: CompanyInvite; order: number; current: boolean; may: boolean }) {
+  const [state, setState] = useState<CallState | null>(null);
+  const [visits, setVisits] = useState<CallVisit[]>([]);
+  useEffect(() => {
+    if (current) companyCallApi.state(inv.id).then(setState).catch(() => setState(null));
+    companyCallApi
+      .attendance(inv.id)
+      .then((v) => setVisits(v.filter((x) => x.roundOrder === order)))
+      .catch(() => setVisits([]));
+  }, [inv.id, order, current]);
+  const showWay = current && may && state?.available;
+  if (!showWay && visits.length === 0) return null;
+  const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return (
+    <div className="iv-call">
+      {showWay && (
+        <div className="pad-link">
+          <Link
+            to={state.discussionId ? `/company/interviews/group-discussions/${state.discussionId}/call` : `/company/interviews/invites/${inv.id}/call`}
+            className={`sa-btn ${state.open ? '' : 'is-ghost'}`}
+          >
+            {state.open ? (state.discussionId ? 'Start the group discussion call' : 'Start the video call') : 'The video call'}
+          </Link>
+          <small>{state.open ? 'Open now. The student waits in the lobby until you let them in.' : state.opensAt ? `Opens ${slotText(state.opensAt)}.` : state.reason}</small>
+        </div>
+      )}
+      {visits.length > 0 && (
+        <ul className="iv-attend">
+          {visits.map((v, k) => (
+            <li key={k}>
+              <b>{v.name}</b> {v.side === 'STUDENT' ? '(student)' : ''} · joined {time(v.joinedAt)}
+              {v.inNow ? ' · in the call now' : ` · ${v.minutes} min`}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

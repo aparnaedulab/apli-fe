@@ -64,6 +64,8 @@ export function areaOf(pathname: string): Area | null {
   const part = pathname.split('/')[2] ?? '';
   const at: Record<string, Area> = {
     jobs: 'jobs',
+    reports: 'jobs',
+    tests: 'jobs',
     simulations: 'simulations',
     reviews: 'work',
     shared: 'work',
@@ -76,7 +78,7 @@ export function areaOf(pathname: string): Area | null {
 }
 
 /** A page for writing something new: no use to somebody who may only look. */
-export const isNewPage = (pathname: string) => /^\/company\/(jobs|simulations|interviews)\/new\/?$/.test(pathname);
+export const isNewPage = (pathname: string) => /^\/company\/(jobs|simulations|interviews|tests)\/new\/?$/.test(pathname);
 
 export interface Pick {
   owner: boolean;

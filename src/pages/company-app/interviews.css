@@ -988,3 +988,32 @@
   margin: 0;
   border: 0;
 }
+
+/* Choosing invited students. */
+.ip-invites > li.wd-pick > input {
+  margin-top: 16px;
+}
+
+.ip-invites > li.wd-pick > .ip-invite-row {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The video call on a round */
+.iv-call {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.iv-call > .sa-btn {
+  justify-self: start;
+}
+
+.iv-attend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}

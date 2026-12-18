@@ -1,3 +1,4 @@
+import { IntroPlayer } from '../../components/IntroVideo';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -116,6 +117,7 @@ export default function Applicant({ row: r, job, everyone, invite, state, place,
 
       {error && <p className="sa-alert">{error}</p>}
       {!data && !error && <p className="sa-loading">Loading…</p>}
+      {s?.introVideo && <IntroPlayer video={s.introVideo} name={s.name} />}
 
       {data && record && s && (
         <div className="cst-page">

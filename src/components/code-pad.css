@@ -1,0 +1,184 @@
+/* ── The coding pad ── */
+.pad {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .pad {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pad-side {
+  display: grid;
+  gap: 12px;
+}
+
+.pad-question {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius, 14px);
+  background: var(--sa-card);
+  white-space: pre-wrap;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.pad-main {
+  display: grid;
+  gap: 8px;
+}
+
+.pad-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pad-state {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.pad-state.is-off {
+  color: #c2410c;
+}
+
+.pad-editor {
+  display: flex;
+  height: min(64vh, 620px);
+  min-height: 320px;
+  overflow: hidden;
+  border: 1px solid #1f2a44;
+  border-radius: 12px;
+  background: #0f1729;
+}
+
+.pad-editor.is-locked textarea {
+  opacity: 0.85;
+}
+
+.pad-gutter {
+  flex: none;
+  padding: 12px 10px 12px 12px;
+  overflow: hidden;
+  background: #0b1222;
+  color: #5b6889;
+  text-align: right;
+  user-select: none;
+}
+
+.pad-gutter span,
+.pad-editor textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 13.5px;
+  line-height: 21px;
+}
+
+.pad-gutter span {
+  display: block;
+}
+
+.pad-editor textarea {
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #e6ebf5;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+.pad-editor textarea::selection {
+  background: #2453ff66;
+}
+
+.pad-pick {
+  padding: 8px 10px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  background: var(--sa-card);
+  font: inherit;
+  font-size: 14px;
+}
+
+.pad-draft {
+  display: grid;
+  gap: 10px;
+}
+
+.pad-draft textarea,
+.pad-keep input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.pad-keep {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--sa-line);
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.pad-keep .sa-btn {
+  justify-self: start;
+}
+
+.pad-end {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.pad-end .sa-quiet {
+  justify-self: start;
+}
+
+.pad-end small {
+  color: var(--sa-ink-2);
+  font-size: 12.5px;
+}
+
+.pad-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.pad-link small {
+  color: var(--sa-ink-2);
+}
+
+/* Beside the video in an interview room: one column, the editor fills what is left. */
+.pad-bare .pad {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.pad-bare .pad-editor {
+  height: 46vh;
+  min-height: 240px;
+}
+
+.pad-bare .st-h {
+  margin: 0;
+  font-size: 15px;
+}

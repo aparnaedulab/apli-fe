@@ -8,6 +8,7 @@ import TestAnalysis from './TestAnalysis';
 import { duration, type Trace } from '../../lib/testTrace';
 import './start-test.css';
 import './mock-tests.css';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 /**
  * Mock tests: practice, in any field.
@@ -191,6 +192,7 @@ function ScheduledNote({ s }: { s: NonNullable<MockCard['scheduled']> }) {
 /* --- one mock ---------------------------------------------------------------- */
 
 export function MockTestPage() {
+  const { word } = useCollegeWord();
   const { id = '', number } = useParams();
   const navigate = useNavigate();
   const [test, setTest] = useState<MockDetail | null>(null);
@@ -275,7 +277,7 @@ export function MockTestPage() {
         analysis={done.analysis}
         previous={done.previous}
         eyebrow={`${test?.title ?? 'Mock test'} · go ${done.result.number}`}
-        note="Practice only: your answers and this analysis are yours. If you share your readiness, your college sees only the overall scores."
+        note={`Practice only: your answers and this analysis are yours. If you share your readiness, your ${word} sees only the overall scores.`}
         actions={again}
       />
     );
@@ -326,6 +328,7 @@ export function MockTestPage() {
 }
 
 function Overview({ test, busy, onStart }: { test: MockDetail; busy: boolean; onStart: () => void }) {
+  const { word } = useCollegeWord();
   return (
     <div className="mt-overview">
       <section className="bt-intro">
@@ -368,7 +371,7 @@ function Overview({ test, busy, onStart }: { test: MockDetail; busy: boolean; on
           </li>
         )}
           <li>Your answers are sent when time runs out. Every answer is explained afterwards.</li>
-          <li>Practice only: take it as often as you like. Nobody marks your answers and no certificate is issued. Your college sees your readiness by name only if you choose to share it.</li>
+          <li>Practice only: take it as often as you like. Nobody marks your answers and no certificate is issued. Your {word} sees your readiness by name only if you choose to share it.</li>
         </ul>
 
         <div className="bt-actions">

@@ -14,6 +14,7 @@ import {
 import Shell from './Shell';
 import { Evaluations, LiveStatus, Milestones } from '../shared/Mentoring';
 import './prepare.css';
+import { useCollegeWord } from '../../lib/collegeWord';
 
 const STATUS: Record<InternshipStatus, { label: string; tone: string }> = {
   PROPOSED: { label: 'Waiting for your college', tone: '' },
@@ -41,6 +42,7 @@ const EMPTY: ProposalInput = {
  * and see the mentor's evaluation, credits and certificate at the end.
  */
 export default function Internships() {
+  const { word } = useCollegeWord();
   const { hasModule } = useAuth();
   const on = hasModule('compliance.internships');
   const [list, setList] = useState<Internship[] | null>(null);
@@ -97,7 +99,7 @@ export default function Internships() {
             Your <span className="sa-mark">internships</span>
           </h1>
           <p className="sa-lede">
-            Internships that count for credit under NEP. Add one, your college approves it, you log your hours each
+            Internships that count for credit under NEP. Add one, your {word} approves it, you log your hours each
             week, and your mentor evaluates you at the end. The credits then go to your ABC account.
           </p>
         </div>
@@ -159,7 +161,7 @@ export default function Internships() {
 
         {on && list === null && !error && <p className="sa-loading">Loading…</p>}
         {on && list?.length === 0 && !form && (
-          <p className="sa-empty">No internships yet. Add one to start the record your college needs for credits.</p>
+          <p className="sa-empty">No internships yet. Add one to start the record your {word} needs for credits.</p>
         )}
         {on &&
           list?.map((i) => (
@@ -204,6 +206,7 @@ function ProposalForm({
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const { word } = useCollegeWord();
   const set = <K extends keyof ProposalInput>(k: K, v: ProposalInput[K]) => onChange({ ...form, [k]: v });
   const credits = suggestCredits(form.hoursPerWeek, form.startDate, form.endDate);
   const ready =
@@ -260,7 +263,7 @@ function ProposalForm({
       {credits !== null && <p className="pp-note">About {credits} credits, at 30 hours a credit. Your college sets the final number.</p>}
       <div className="pp-row">
         <button type="button" className="sa-btn" disabled={busy || !ready} onClick={onSave}>
-          {busy ? 'Saving…' : editing ? 'Save changes' : 'Send to my college'}
+          {busy ? 'Saving…' : editing ? 'Save changes' : `Send to my ${word}`}
         </button>
         <button type="button" className="pp-link" onClick={onCancel}>
           Cancel
@@ -281,11 +284,12 @@ function InternshipCard({
   onRun: (fn: () => Promise<unknown>) => Promise<boolean>;
   onEdit: () => void;
 }) {
+  const { word } = useCollegeWord();
   const [week, setWeek] = useState(mondayOf(new Date()));
   const [hours, setHours] = useState('');
   const [days, setDays] = useState('');
   const [summary, setSummary] = useState('');
-  const s = STATUS[i.status];
+  const s = STATUS[i.status] && { ...STATUS[i.status], label: STATUS[i.status].label.replace('your college', `your ${word}`) };
   const running = i.status === 'APPROVED' || i.status === 'ONGOING';
   const need = i.requiredHours;
   const pct = need ? Math.min(100, Math.round((100 * i.hoursLogged) / need)) : null;
@@ -384,8 +388,8 @@ function InternshipCard({
             onSubmit={running ? (mid, note) => void onRun(() => internshipApi.submitMilestone(i.id, mid, note)) : undefined}
             emptyText={
               i.facultyMentor
-                ? `None set yet. ${i.facultyMentor.name} or your college will set the work expected, with dates.`
-                : 'None set yet. Your college will set the work expected, with dates.'
+                ? `None set yet. ${i.facultyMentor.name} or your ${word} will set the work expected, with dates.`
+                : `None set yet. Your ${word} will set the work expected, with dates.`
             }
           />
         </>
@@ -421,7 +425,7 @@ function InternshipCard({
           <label className="pp-field">
             <span>What you did</span>
             <textarea rows={3} maxLength={3000} value={summary} onChange={(e) => setSummary(e.target.value)} />
-            <small>Two or three sentences - your college reads these.</small>
+            <small>Two or three sentences - your {word} reads these.</small>
           </label>
           <button
             type="button"
@@ -444,7 +448,7 @@ function InternshipCard({
                 <th scope="col">Hours</th>
                 <th scope="col">Days</th>
                 <th scope="col">What you did</th>
-                <th scope="col">Read by your college</th>
+                <th scope="col">Read by your {word}</th>
               </tr>
             </thead>
             <tbody>
@@ -463,7 +467,7 @@ function InternshipCard({
       )}
       {i.status === 'COMPLETED' && !i.certificateUrl && (
         <p className="pp-note" style={{ marginTop: 10 }}>
-          Your college will add your certificate. <Link to="/student/certificates">Your certificates →</Link>
+          Your {word} will add your certificate. <Link to="/student/certificates">Your certificates →</Link>
         </p>
       )}
     </section>

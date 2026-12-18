@@ -1,3 +1,4 @@
+import { IntroPlayer } from '../../components/IntroVideo';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -111,6 +112,7 @@ export default function CompanyStudentPage() {
 
       <div className="sa-wrap sa-body">
         {error && <p className="sa-alert">{error}</p>}
+        {s?.introVideo && <IntroPlayer video={s.introVideo} name={s.name} />}
         {data && s && (
           <div className="cst-page">
             {data.applications.length > 0 && (

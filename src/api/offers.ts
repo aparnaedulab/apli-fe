@@ -85,6 +85,11 @@ export const offersApi = {
   company: () => api.get<{ offers: CompanyOffer[] }>('/company-app/offers').then((r) => r.offers),
   send: (body: OfferBody) => api.post<{ offers: CompanyOffer[] }>('/company-app/offers', body).then((r) => r.offers),
   withdraw: (id: string) => api.post<{ offers: CompanyOffer[] }>(`/company-app/offers/${id}/withdraw`).then((r) => r.offers),
+  /** More time to answer, for several offers. Anyone it does not fit is skipped and named. */
+  extend: (ids: string[], respondBy: string) =>
+    api.post<{ offers: CompanyOffer[]; done: number; skipped: { name: string; reason: string }[] }>('/company-app/offers/extend', { ids, respondBy }),
+  /** The chosen offers (or all) as a spreadsheet. */
+  download: (ids: string[] | null) => api.download(`/company-app/offers/export.xlsx${ids ? `?ids=${ids.join(',')}` : ''}`, 'Offers.xlsx'),
   mine: () => api.get<{ offers: StudentOffer[] }>('/student-app/offers').then((r) => r.offers),
   respond: (id: string, decision: 'accept' | 'decline', note?: string) =>
     api.post<{ offers: StudentOffer[] }>(`/student-app/offers/${id}/respond`, { decision, note }).then((r) => r.offers),

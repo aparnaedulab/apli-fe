@@ -10,6 +10,7 @@ import {
   type ResumeSection,
   type SavedResume,
 } from '../../api/candidate';
+import { RoleFit } from './ResumeFit';
 import Shell from './Shell';
 import './prepare.css';
 
@@ -182,6 +183,14 @@ export default function Resume() {
             {saved}
           </p>
         )}
+
+        <RoleFit
+          build={payload()}
+          onApply={(sug) => {
+            setBuild((b) => ({ ...b, headline: sug.headline, skills: sug.skills, layout: sug.layout }));
+            setName(sug.name);
+          }}
+        />
 
         <div className="pp-resume">
           <div>

@@ -7,7 +7,11 @@ import { inSection } from '../../components/useNotifications';
 import { AppFrame, type NavItem } from '../student-app/Shell';
 import './company-app.css';
 
-/** Six places to go. Two of them hold several pages, shown as a second row once you are there. */
+/** The places to go. Three of them hold several pages, shown as a second row once you are there. */
+const JOBS = [
+  { to: '/company/jobs', label: 'Jobs' },
+  { to: '/company/tests', label: 'Tests' },
+];
 const CANDIDATES = [
   { to: '/company/reviews', label: "Students' work" },
   { to: '/company/shared', label: 'Shared with you' },
@@ -56,7 +60,7 @@ export default function Frame({ children, toReview }: { children: ReactNode; toR
     const seen = pages.filter(open);
     return seen.length ? [{ to: seen[0]!.to, label, ...more, also: [...seen.slice(1).map((p) => p.to), ...(more.also ?? [])] }] : [];
   };
-  const tabs = [CANDIDATES, COMPANY].map((g) => g.filter(open)).find((g) => g.length > 1 && g.some((p) => inSection(pathname, p.to)));
+  const tabs = [JOBS, CANDIDATES, COMPANY].map((g) => g.filter(open)).find((g) => g.length > 1 && g.some((p) => inSection(pathname, p.to)));
 
   const area = areaOf(pathname);
   const label = AREAS.find((a) => a.key === area)?.label;
@@ -69,12 +73,13 @@ export default function Frame({ children, toReview }: { children: ReactNode; toR
       className="ca-app"
       nav={[
         { to: '/company', label: 'Overview', end: true },
-        ...[
-          { to: '/company/jobs', label: 'Jobs' },
-          { to: '/company/simulations', label: 'Simulations' },
-        ].filter(open),
+        ...group('Jobs', JOBS),
+        ...[{ to: '/company/simulations', label: 'Simulations' }].filter(open),
         ...group('Candidates', CANDIDATES, { badge: sees('work') ? waiting : 0, also: ['/company/students'] }),
-        ...[{ to: '/company/interviews', label: 'Interviews' }].filter(open),
+        ...[
+          { to: '/company/interviews', label: 'Interviews' },
+          { to: '/company/reports', label: 'Reports' },
+        ].filter(open),
         ...group('Company', COMPANY),
       ]}
       // Few enough to sit in the header; a narrow screen puts the last ones under More.

@@ -7735,3 +7735,425 @@
   margin: 2px 0 0;
   padding: 0;
 }
+
+/* ── Tests from companies ── */
+.st {
+  display: grid;
+  gap: 22px;
+}
+
+.st-h {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.st-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+}
+
+.st-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.st-top > div {
+  display: grid;
+  gap: 3px;
+}
+
+.st-top span,
+.st-top small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.st-due,
+.st-score {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.st-feedback {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--sa-blue);
+  background: var(--sa-blue-soft);
+  font-size: 13.5px;
+}
+
+.st-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.st-ref {
+  flex: 1 1 220px;
+  padding: 9px 12px;
+  border: 1px solid var(--sa-line);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.st-intro {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 720px;
+}
+
+.st-intro h1 {
+  margin: 0;
+}
+
+.st-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-facts li {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+  font-size: 14px;
+}
+
+.st-instructions {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.st-rules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--sa-ink-2);
+  font-size: 14px;
+}
+
+.st-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--sa-line);
+  background: var(--sa-card);
+}
+
+.st-bar .sa-wrap {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.st-bar b {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-saved {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.st-clock {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sa-blue-soft);
+  color: var(--sa-blue);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-clock.is-low {
+  background: #fff1e8;
+  color: #c2410c;
+}
+
+.st-banner {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--sa-line);
+  border-radius: var(--sa-radius);
+  background: var(--sa-card);
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.st-banner > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.st-banner small {
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
+
+.st-banner.is-due {
+  border-color: var(--sa-blue);
+  background: var(--sa-blue-soft);
+}
+
+/* The video call on the round the student is in */
+.iv-call {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.iv-call > .sa-btn {
+  justify-self: start;
+}
+
+/* Saved jobs: a star on each card, and on the job's page */
+.jb-item {
+  position: relative;
+}
+
+.jb-item .jb-card-top {
+  padding-right: 34px;
+}
+
+.jb-save {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sa-line);
+  border-radius: 999px;
+  background: var(--sa-card);
+  color: var(--sa-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.jb-item .jb-save {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+}
+
+.jb-save.is-big {
+  align-self: flex-start;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+
+.jb-save:hover,
+.jb-save.is-on {
+  border-color: #d99a00;
+  color: #b47d00;
+}
+
+.jb-save.is-on {
+  background: #fff7df;
+}
+
+/* Before applying: how ready the student is for this role */
+.jd-ready {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 90px;
+}
+
+.jd-ready h2 {
+  margin: 0;
+}
+
+.jd-ready-score {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sa-soft);
+}
+
+.jd-ready-score b {
+  font-size: 24px;
+}
+
+.jd-ready-score small {
+  color: var(--sa-ink-2);
+}
+
+.jd-ready-score.is-good {
+  background: color-mix(in srgb, var(--sa-green) 12%, white);
+}
+
+.jd-ready-score.is-mid {
+  background: #fff7df;
+}
+
+.jd-ready-score.is-low {
+  background: #fdeee6;
+}
+
+.jd-ready-parts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.jd-ready-parts li {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.jd-ready-parts i {
+  color: var(--sa-ink-3);
+}
+
+.jd-bar {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--sa-soft);
+  overflow: hidden;
+}
+
+.jd-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: var(--sa-blue);
+}
+
+.jd-bar-row {
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  gap: 8px;
+  align-items: center;
+}
+
+.jd-bar-row b {
+  text-align: right;
+  font-size: 13px;
+}
+
+.jd-ready-next {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--sa-blue);
+  border-radius: 12px;
+  color: var(--sa-ink);
+  text-decoration: none;
+}
+
+.jd-ready-next small {
+  color: var(--sa-ink-2);
+}
+
+.jd-ready-note {
+  margin: 0;
+  color: var(--sa-ink-3);
+  font-size: 12px;
+}
+
+.jd-ready-line {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.jb-ready {
+  font-size: 12.5px;
+  color: var(--sa-ink-2);
+}
+
+.jb-ready b {
+  color: var(--sa-ink);
+}
+
+/* The 60-second introduction */
+.iv-intro {
+  display: grid;
+  gap: 10px;
+}
+
+.iv-intro.is-company {
+  max-width: 560px;
+  margin-bottom: 18px;
+}
+
+.iv-intro-video {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  background: #0d1220;
+}
+
+.iv-intro-live {
+  position: relative;
+}
+
+.iv-intro-clock {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.iv-intro-clock.is-low {
+  background: #c2410c;
+}
+
+.iv-intro-tips {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+
+.iv-intro-note {
+  margin: 0;
+  color: var(--sa-ink-2);
+  font-size: 13px;
+}
