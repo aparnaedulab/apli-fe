@@ -1,3 +1,4 @@
+import { StreakPanel } from '../../components/Streak';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -21,6 +22,12 @@ const TOOLS: Tool[] = [
     to: '/student/companies',
     title: 'Company preparation',
     text: 'For each company with roles open to you: how it hires, how ready you are for its rounds, and practice from its own past tests.',
+    module: null,
+  },
+  {
+    to: '/student/live',
+    title: 'Live sessions',
+    text: 'Talks, workshops and Q&A on video from your placement cell, the university and companies. Save a seat and join at the time.',
     module: null,
   },
   {
@@ -87,6 +94,7 @@ export default function Prepare() {
       </section>
 
       <div className="sa-wrap mt">
+        <StreakPanel />
         {readinessOn && <PlanBanner />}
         {readinessOn && <ShareReadiness />}
         {readinessOn && <Readiness />}

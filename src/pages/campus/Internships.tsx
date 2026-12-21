@@ -645,6 +645,42 @@ function Panel({
         </section>
       )}
 
+      {i.status === 'COMPLETED' && (
+        <section className="int-block">
+          <h3>Completion letter</h3>
+          {i.letter ? (
+            <>
+              <p>
+                Issued on {fmtDate(i.letter.issuedAt)}. Check code <b>{i.letter.code}</b>: anyone can check it at{' '}
+                <a href={`/certificates/${i.letter.code}`} target="_blank" rel="noreferrer">
+                  the check page
+                </a>
+                . The student can download it from their Internships page.
+              </p>
+              <div className="btn-row">
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void internshipApi.collegeLetter(i.id, i.letter!.code).catch(() => undefined)}>
+                  Download letter (PDF)
+                </button>
+              </div>
+            </>
+          ) : mayDecide ? (
+            <>
+              <p className="muted">
+                A letter on your college’s name stating the internship, its dates and credits, with a code and QR code anyone can check online.
+                Set the credits first if they go on the letter.
+              </p>
+              <div className="btn-row">
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(() => internshipApi.issueLetter(i.id))}>
+                  Issue completion letter
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="muted">Not issued yet.</p>
+          )}
+        </section>
+      )}
+
       {i.status === 'REJECTED' && i.decisionNote && <p className="muted">Rejected: {i.decisionNote}</p>}
     </aside>
   );

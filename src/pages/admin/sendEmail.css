@@ -1,0 +1,90 @@
+/* Send email */
+.se {
+  display: grid;
+  gap: 18px;
+}
+
+.se-card {
+  padding: 20px 22px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.se-card h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.se-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.se-kinds button {
+  padding: 8px 14px;
+  border: 1px solid #d5ddef;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.se-kinds button.is-on {
+  border-color: #2453ff;
+  background: #eef2ff;
+  color: #1a3ad1;
+}
+
+.se-reach {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.se-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.se-field input,
+.se-field textarea {
+  padding: 9px 12px;
+  border: 1px solid #d5ddef;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.se-confirm {
+  padding: 14px 16px;
+  border: 1px solid #f1c27d;
+  border-radius: 12px;
+  background: #fff8ec;
+}
+
+.se-confirm p {
+  margin: 0 0 10px;
+}
+
+.se-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.se-done {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e9f8ef;
+  color: #157f3d;
+}
+
+.se-failed {
+  font-size: 12px;
+}

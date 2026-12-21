@@ -1,0 +1,65 @@
+/* Engagement against performance: the five groups. */
+.eg-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.eg-group {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper, #fff);
+}
+
+.eg-group.is-act {
+  border-color: #f2c98b;
+  background: #fffaf2;
+}
+
+.eg-group.is-good {
+  border-color: #bfe5cc;
+}
+
+.eg-group p {
+  margin: 0;
+}
+
+.eg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eg-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.eg-head b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eg-names {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.eg-names li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eg-more {
+  font-size: 12.5px;
+}

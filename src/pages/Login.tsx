@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { homeFor, useAuth } from '../auth/AuthContext';
+import { homeFor, TwoFactorNeeded, useAuth } from '../auth/AuthContext';
+import TwoFactorStep from '../components/TwoFactorStep';
 import ApliLogo from '../components/ApliLogo';
 import './Login.css';
 
@@ -16,6 +17,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
 
   useEffect(() => {
     emailRef.current?.focus();
@@ -39,6 +41,11 @@ export default function Login() {
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from ?? homeFor(signedIn), { replace: true });
     } catch (err) {
+      if (err instanceof TwoFactorNeeded) {
+        setNeedsCode(true);
+        setSubmitting(false);
+        return;
+      }
       setError(
         err instanceof ApiError
           ? err.message
@@ -64,6 +71,15 @@ export default function Login() {
         <h1>Sign in</h1>
         <p className="login-sub">Use the account your college or company set up for you.</p>
 
+        {needsCode ? (
+          <TwoFactorStep
+            onDone={(u) => { const from = (location.state as { from?: string } | null)?.from; navigate(from ?? homeFor(u), { replace: true }); }}
+            onBack={() => {
+              setNeedsCode(false);
+              setPassword('');
+            }}
+          />
+        ) : (
         <form onSubmit={onSubmit} noValidate>
           {error && (
             <p className="login-error" role="alert">
@@ -113,6 +129,7 @@ export default function Login() {
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        )}
 
         <p className="login-foot">
           Colleges and students join by invitation from their placement cell. Hiring?{' '}

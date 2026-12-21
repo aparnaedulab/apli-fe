@@ -19,6 +19,7 @@ const CANDIDATES = [
 ];
 const COMPANY = [
   { to: '/company/profile', label: 'Company page' },
+  { to: '/company/live-sessions', label: 'Live sessions' },
   { to: '/company/team', label: 'Team' },
   { to: '/company/grievances', label: 'Grievances' },
 ];

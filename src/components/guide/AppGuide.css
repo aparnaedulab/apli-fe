@@ -289,6 +289,9 @@
 }
 
 .gd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   padding: 10px 14px;
   border-top: 1px solid var(--gd-line);
 }
@@ -444,6 +447,23 @@
     right: 8px;
     max-height: calc(100vh - 84px);
   }
+}
+
+.gd-video-box {
+  display: grid;
+  gap: 10px;
+  width: min(960px, 100%);
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(13 17 22 / 0.3);
+}
+
+.gd-video-box video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #0d1b3e;
 }
 
 @media print {

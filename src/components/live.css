@@ -1,0 +1,178 @@
+/* Live sessions: the host desk and the student list */
+
+/* The student app's colours, so its buttons and panels work inside the college and admin layouts too. */
+.ls,
+.ls-vars {
+  --sa-soft: #f3f6fc;
+  --sa-card: #ffffff;
+  --sa-ink: #0d1b3e;
+  --sa-ink-2: #4a5878;
+  --sa-ink-3: #8591ad;
+  --sa-line: #e3e8f2;
+  --sa-blue: #2453ff;
+  --sa-blue-hover: #1a3fd6;
+  --sa-blue-soft: #e6ecff;
+  --sa-red: #d0333f;
+  --sa-radius: 14px;
+}
+
+.ls {
+  display: grid;
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.ls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ls-head h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.ls-head p {
+  max-width: 640px;
+  margin: 0;
+  color: #5b6475;
+  font-size: 14px;
+}
+
+.ls-form {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #e3e7ef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ls-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+}
+
+.ls-form label > span {
+  font-weight: 600;
+}
+
+.ls-form input,
+.ls-form textarea {
+  padding: 9px 11px;
+  border: 1px solid #d6dbe6;
+  border-radius: 9px;
+  font: inherit;
+}
+
+.ls-form em {
+  color: #b42318;
+  font-size: 12.5px;
+  font-style: normal;
+}
+
+.ls-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+}
+
+.ls-form .ls-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ls-actions,
+.ls-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ls-h2 {
+  margin: 6px 0 10px;
+  font-size: 16px;
+}
+
+.ls-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ls-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ls-card > div:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ls-card small {
+  color: #5b6475;
+  font-size: 13px;
+}
+
+.ls-card.is-past {
+  background: #f8f9fb;
+}
+
+.ls-card.is-cancelled b {
+  text-decoration: line-through;
+}
+
+.ls-about {
+  margin: 4px 0 0;
+  color: #374151;
+  font-size: 13.5px;
+  white-space: pre-line;
+}
+
+.ls-host {
+  color: #2347ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ls-empty {
+  color: #5b6475;
+}
+
+.ls-side h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ls-side p {
+  margin: 0 0 8px;
+  color: #5b6475;
+  font-size: 13.5px;
+}
+
+@media (max-width: 640px) {
+  .ls-row {
+    grid-template-columns: 1fr;
+  }
+}

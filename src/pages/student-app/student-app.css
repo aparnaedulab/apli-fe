@@ -8157,3 +8157,169 @@
   color: var(--sa-ink-2);
   font-size: 13px;
 }
+
+/* Private practice streak */
+.stk {
+  display: grid;
+  gap: 8px;
+}
+
+.stk.is-compact + .sa-panel {
+  margin-top: 0;
+}
+
+.stk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stk-head h2 {
+  margin: 0;
+}
+
+.stk-private {
+  color: var(--sa-ink-2);
+  font-size: 12px;
+}
+
+.stk-count {
+  margin: 0;
+  font-size: 15px;
+}
+
+.stk-count b {
+  font-size: 28px;
+  margin-right: 4px;
+}
+
+.stk-line,
+.stk-note,
+.stk-goal {
+  margin: 0;
+  color: var(--sa-ink-2);
+  font-size: 13.5px;
+}
+
+.stk:not(.is-compact) {
+  margin-bottom: 16px;
+}
+
+.stk-week {
+  max-width: 360px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stk-week li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.stk-week li span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #d6dbe6;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stk-week li.is-on span {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.stk-week li.is-future span {
+  border-style: dashed;
+}
+
+.stk-week li small {
+  color: var(--sa-ink-2);
+  font-size: 11px;
+}
+
+.stk-goal-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.stk-goal-pick button:not(.sa-quiet) {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d6dbe6;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.stk-goal-pick button.is-on {
+  border-color: var(--sa-blue, #2347ff);
+  background: var(--sa-blue, #2347ff);
+  color: #fff;
+}
+
+.stk-go {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* The header's tabs sit in the middle of the page, centred on the page itself
+   and not on the space left over - as the company app's do. --sa-side is the
+   room kept for the logo on one side and the bell and account menu on the
+   other. Tabs with a More menu shrink to fit, so they centre from 1180px; a
+   fixed row of tabs centres only once the whole row fits. Narrower, they stay
+   beside the logo. */
+.sa-top-in {
+  --sa-side: 350px;
+}
+
+@media (min-width: 1180px) {
+  .sa-top-in:has(> .sa-nav.has-more) {
+    position: relative;
+  }
+
+  .sa-top-in > .sa-nav.has-more {
+    position: absolute;
+    left: 50%;
+    width: calc(100% - 2 * var(--sa-side));
+    margin-left: 0;
+    justify-content: center;
+    transform: translateX(-50%);
+  }
+
+  .sa-top-in > .sa-nav.has-more + * {
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 1360px) {
+  .sa-top-in:has(> .sa-nav:not(.has-more)) {
+    position: relative;
+    --sa-side: 330px;
+  }
+
+  .sa-top-in > .sa-nav:not(.has-more) {
+    position: absolute;
+    left: 50%;
+    max-width: calc(100% - 2 * var(--sa-side));
+    margin-left: 0;
+    transform: translateX(-50%);
+  }
+
+  .sa-top-in > .sa-nav:not(.has-more) + * {
+    margin-left: auto;
+  }
+}

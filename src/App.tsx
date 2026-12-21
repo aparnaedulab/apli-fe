@@ -8,6 +8,7 @@ import CampusFlags from './pages/campus/Flags';
 import Status from './pages/Status';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import Colleges from './pages/admin/Colleges';
+import Departments from './pages/admin/Departments';
 import CollegeDetail from './pages/admin/CollegeDetail';
 import AdminBatchDetail from './pages/admin/BatchDetail';
 import Setup from './pages/admin/Setup';
@@ -30,6 +31,12 @@ import AcceptInvite from './pages/AcceptInvite';
 import JoinBatch from './pages/JoinBatch';
 import StudentSignup from './pages/signup/StudentSignup';
 import StudentHome from './pages/student-app/Home';
+import StudentLiveSessions, { StudentLiveRoom } from './pages/student-app/LiveSessions';
+import CampusLiveSessions, { CampusLiveRoom } from './pages/campus/LiveSessions';
+import CampusTests, { CampusTestResults } from './pages/campus/Tests';
+import CampusWhoIsReady from './pages/campus/WhoIsReady';
+import CompanyLiveSessions, { CompanyLiveRoom } from './pages/company-app/LiveSessions';
+import AdminLiveSessions, { AdminLiveRoom } from './pages/admin/LiveSessions';
 import { StudentSimulationDetail, StudentSimulationList } from './pages/student-app/Simulations';
 import StudentJobsSoon from './pages/student-app/Jobs';
 import StudentProfilePage from './pages/student-app/Profile';
@@ -83,6 +90,10 @@ import ConsoleGrievances from './pages/platform/ConsoleGrievances';
 import ConsoleData from './pages/platform/ConsoleData';
 import ConsoleDemoLogins from './pages/platform/ConsoleDemoLogins';
 import ConsoleReviews from './pages/platform/ConsoleReviews';
+import ConsoleHome from './pages/platform/ConsoleHome';
+import ConsoleHelpdesk from './pages/platform/ConsoleHelpdesk';
+import ConsoleSystem from './pages/platform/ConsoleSystem';
+import HelpdeskPage from './pages/HelpdeskPage';
 import CampusDashboard from './pages/campus/CampusDashboard';
 import Batches from './pages/campus/Batches';
 import BatchDetail from './pages/campus/BatchDetail';
@@ -101,13 +112,15 @@ import CampusReports from './pages/campus/Reports';
 import CampusInternships from './pages/campus/Internships';
 import CampusMentees from './pages/campus/Mentees';
 import CampusGrievances from './pages/campus/Grievances';
+import CampusPortal from './pages/campus/Portal';
 import StudentGrievances from './pages/student-app/Grievances';
 import CompanyGrievances from './pages/company-app/Grievances';
 import CompanyProfilePage from './pages/company-app/Profile';
 import CompanyTeam from './pages/company-app/Team';
 import AdminGrievances from './pages/admin/Grievances';
 import AuditTrail from './pages/admin/AuditTrail';
-import Mis from './pages/admin/Mis';
+import Mis, { MisTestResults } from './pages/admin/Mis';
+import SendEmail from './pages/admin/SendEmail';
 import CampusReadiness from './pages/campus/Readiness';
 import AdminMockTests from './pages/admin/MockTests';
 import CampusStories from './pages/campus/Stories';
@@ -129,6 +142,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       {/* An institution's own address: its branded sign-in and Contact us. */}
       <Route path="/t/:slug" element={<TenantLogin />} />
+      {/* A college's own branded sign-in page. */}
+      <Route path="/c/:slug" element={<TenantLogin college />} />
       <Route path="/register/company" element={<CompanySignup />} />
       <Route path="/register/institution" element={<InstitutionSignup />} />
       <Route path="/join" element={<Join />} />
@@ -148,6 +163,7 @@ export default function App() {
           ['/campus/internships', 'CAMPUS', <CampusInternships key="ci" />],
           ['/campus/mentees', 'CAMPUS', <CampusMentees key="cm" />],
           ['/campus/grievances', 'CAMPUS', <CampusGrievances key="cg" />],
+          ['/campus/portal', 'CAMPUS', <CampusPortal key="cpt" />],
           ['/campus/readiness', 'CAMPUS', <CampusReadiness key="crd" />],
           ['/campus/stories', 'CAMPUS', <CampusStories key="cs" />],
           ['/campus/employers', 'CAMPUS', <CampusEmployers key="ce" />],
@@ -239,6 +255,45 @@ export default function App() {
         }
       />
       <Route
+        path="/platform/system"
+        element={
+          <RequireAuth roles={['ADMIN']} platform>
+            <ConsoleSystem />
+          </RequireAuth>
+        }
+      />
+      {['/platform/helpdesk', '/platform/helpdesk/:id'].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <RequireAuth roles={['ADMIN']} platform>
+              <ConsoleHelpdesk />
+            </RequireAuth>
+          }
+        />
+      ))}
+      {/* The helpdesk, for anyone signed in, in their own layout. */}
+      {['/helpdesk', '/helpdesk/:id'].map((path) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <RequireAuth>
+              <HelpdeskPage />
+            </RequireAuth>
+          }
+        />
+      ))}
+      <Route
+        path="/platform/home"
+        element={
+          <RequireAuth roles={['ADMIN']} platform>
+            <ConsoleHome />
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/platform/students"
         element={
           <RequireAuth roles={['ADMIN']} platform>
@@ -325,6 +380,14 @@ export default function App() {
         element={
           <RequireAuth roles={['ADMIN']}>
             <Colleges />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/departments"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <Departments />
           </RequireAuth>
         }
       />
@@ -585,6 +648,126 @@ export default function App() {
         element={
           <RequireAuth roles={['CANDIDATE']}>
             <StudentHome />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/live"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentLiveSessions />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/student/live/:id"
+        element={
+          <RequireAuth roles={['CANDIDATE']}>
+            <StudentLiveRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/live-sessions"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusLiveSessions />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/live-sessions/:id"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusLiveRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/live-sessions"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyLiveSessions />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/company/live-sessions/:id"
+        element={
+          <RequireAuth roles={['COMPANY']}>
+            <CompanyLiveRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/live-sessions"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <AdminLiveSessions />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/live-sessions/:id"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <AdminLiveRoom />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/ready"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusWhoIsReady />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/tests"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusTests />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/tests/library"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusTests />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/tests/library/:id"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusTests />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/campus/tests/results/:id"
+        element={
+          <RequireAuth roles={['CAMPUS']}>
+            <CampusTestResults />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/mis/tests/:id"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <MisTestResults />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/send-email"
+        element={
+          <RequireAuth roles={['ADMIN']}>
+            <SendEmail />
           </RequireAuth>
         }
       />

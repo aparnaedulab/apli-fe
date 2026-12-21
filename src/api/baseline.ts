@@ -168,6 +168,8 @@ export interface MockCard {
   forYou: boolean;
   /** Written by the student's own institution, for its students only. */
   fromInstitution: boolean;
+  /** Written by the student's own college's placement cell. */
+  fromCollege?: boolean;
   mine: MyRecord;
   /** Set for the student's batch by their institution, with the window to take it in. */
   scheduled?: { opensAt: string; closesAt: string; note: string | null; done: boolean } | null;
@@ -316,6 +318,8 @@ export const baselineAdminApi = testsApiFor('/platform/baseline-tests');
 
 /** An institution's own library, for its admin: only its students see what is published here. */
 export const institutionTestsApi = testsApiFor('/admin/mock-tests');
+/** A college's own tests, seen only by its students. */
+export const collegeTestsApi = testsApiFor('/campus/tests/library');
 
 /* --- content authors ------------------------------------------------------- */
 

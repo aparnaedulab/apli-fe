@@ -4,6 +4,7 @@ import ApliLogo from '../../components/ApliLogo';
 import NotificationBell from '../../components/NotificationBell';
 import AppGuide from '../../components/guide/AppGuide';
 import { inSection, markNotificationsRead, useNotifications } from '../../components/useNotifications';
+import TwoFactorDialog from '../../components/TwoFactorDialog';
 import { useAuth } from '../../auth/AuthContext';
 import type { SimulationCard } from '../../api/studentApp';
 import { LEVEL_LABEL } from '../../api/studentApp';
@@ -34,7 +35,7 @@ const STUDENT_NAV: NavItem[] = [
   { to: '/student/simulations', label: 'Simulations' },
   { to: '/student/learn', label: 'Learn' },
   { to: '/student/mock-tests', label: 'Mock tests' },
-  { to: '/student/prepare', label: 'Prepare' },
+  { to: '/student/prepare', label: 'Prepare', also: ['/student/live'] },
   { to: '/student/certificates', label: 'Certificates' },
   // Tests a company sends are a step towards its interviews.
   { to: '/student/interviews', label: 'Interviews', also: ['/student/assessments'] },
@@ -101,6 +102,7 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra, mor
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [security, setSecurity] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const { items } = useNotifications();
   const { pathname } = useLocation();
@@ -315,6 +317,21 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra, mor
               <button
                 type="button"
                 role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setSecurity(true);
+                }}
+              >
+                Two-factor sign-in
+              </button>
+              {!user?.isPlatform && (
+                <Link to="/helpdesk" state={{ from: pathname }} role="menuitem" className="sa-menu-item" onClick={() => setOpen(false)}>
+                  Get help
+                </Link>
+              )}
+              <button
+                type="button"
+                role="menuitem"
                 onClick={async () => {
                   await logout();
                   navigate('/login', { replace: true });
@@ -326,6 +343,7 @@ export function AppHeader({ nav, home, profile, menu: menuLinks = [], extra, mor
           )}
         </div>
       </div>
+      {security && <TwoFactorDialog onClose={() => setSecurity(false)} />}
     </header>
   );
 }

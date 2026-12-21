@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import TwoFactorDialog from '../../components/TwoFactorDialog';
 import { useAuth } from '../../auth/AuthContext';
 import NotificationBell from '../../components/NotificationBell';
 import AppGuide from '../../components/guide/AppGuide';
@@ -7,6 +8,8 @@ import '../admin/AdminLayout.css';
 import '../shared/Company.css';
 import ApliLogo from '../../components/ApliLogo';
 import { NAV_ICONS } from '../admin/navIcons';
+import { departmentsApi } from '../../api/departments';
+import '../admin/departments.css';
 
 type Section = {
   to: string;
@@ -40,6 +43,7 @@ const MAIN: Section[] = [
   { to: '/campus/reports', label: 'Reports', end: false, icon: 'audit', needs: 'report:read', module: 'compliance.reports' },
   { to: '/campus/grievances', label: 'Grievances', end: false, icon: 'audit', needs: 'grievance:handle', module: 'compliance.grievances' },
   { to: '/campus/team', label: 'Team', end: false, icon: 'users', needs: 'team:manage' },
+  { to: '/campus/portal', label: 'Your portal', end: false, icon: 'users', needs: 'team:manage' },
 ];
 
 const MORE: Section[] = [
@@ -47,10 +51,13 @@ const MORE: Section[] = [
   { to: '/campus/flags', label: 'Flagged roles', end: false, icon: 'audit', needs: 'posting:read', module: 'trust.scamShield' },
   { to: '/campus/pools', label: 'Pooled drives', end: false, icon: 'batches', needs: 'drive:read', module: 'ops.pooledDrives' },
   { to: '/campus/events', label: 'Events', end: false, icon: 'invites', needs: 'drive:read', module: 'showcase.campusWeeks' },
+  { to: '/campus/tests', label: 'Tests', end: false, icon: 'audit', needs: 'batch:read' },
+  { to: '/campus/live-sessions', label: 'Live sessions', end: false, icon: 'invites', needs: 'drive:read' },
   { to: '/campus/employers', label: 'Employers', end: false, icon: 'companies', needs: 'drive:read', module: 'ops.employerCrm' },
   { to: '/campus/at-risk', label: 'Students to check on', end: false, icon: 'students', needs: 'student:read', module: 'ops.atRisk' },
   { to: '/campus/counselling', label: 'Counselling', end: false, icon: 'users', needs: 'student:read' },
   { to: '/campus/readiness', label: 'Readiness', end: false, icon: 'overview', needs: 'student:read', module: 'dev.readiness' },
+  { to: '/campus/ready', label: 'Who is ready', end: false, icon: 'students', needs: 'student:read', module: 'dev.readiness' },
   { to: '/campus/internships', label: 'Internships', end: false, icon: 'jobs', needs: 'student:read', module: 'compliance.internships' },
   { to: '/campus/stories', label: 'Campus stories', end: false, icon: 'invites', needs: 'student:read', module: 'showcase.stories' },
   { to: '/campus/alumni', label: 'Alumni board', end: false, icon: 'users', needs: 'student:read', module: 'community.alumni' },
@@ -60,7 +67,9 @@ const MORE: Section[] = [
 ];
 
 export default function CampusLayout({ children }: { children: ReactNode }) {
-  const { user, logout, can, hasModule } = useAuth();
+  const { user, logout, can, hasModule, refresh } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const [security, setSecurity] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -71,6 +80,18 @@ export default function CampusLayout({ children }: { children: ReactNode }) {
 
   // "More tools" opens itself when one of its pages is the one being viewed.
   const [moreOpen, setMoreOpen] = useState(() => more.some((s) => pathname.startsWith(s.to)));
+
+  // Back from a university department's placement cell to the university admin.
+  async function onLeave() {
+    setLeaving(true);
+    try {
+      await departmentsApi.leave();
+      await refresh();
+      navigate('/admin/departments', { replace: true });
+    } finally {
+      setLeaving(false);
+    }
+  }
 
   async function onSignOut() {
     await logout();
@@ -120,10 +141,17 @@ export default function CampusLayout({ children }: { children: ReactNode }) {
         <div className="admin-user">
           <p className="admin-user-name">{user?.fullName}</p>
           <p className="admin-user-email">{user?.email}</p>
+          <Link to="/helpdesk" state={{ from: pathname }} className="admin-signout">
+            Get help
+          </Link>
+          <button type="button" className="admin-signout" onClick={() => setSecurity(true)}>
+            Two-factor sign-in
+          </button>
           <button type="button" className="admin-signout" onClick={onSignOut}>
             Sign out
           </button>
         </div>
+        {security && <TwoFactorDialog onClose={() => setSecurity(false)} />}
       </aside>
 
       <main className="admin-main">
@@ -131,6 +159,17 @@ export default function CampusLayout({ children }: { children: ReactNode }) {
           <AppGuide area="campus" noTour={can('internship:mentor') && !can('student:read')} />
           <NotificationBell />
         </div>
+        {user?.actingUnit && (
+          <div className="dp-acting" role="status">
+            <span>
+              You are working in the placement cell of <b>{user.actingUnit.name}</b> from the university admin login
+              {user.actingUnit.access === 'read' ? ', read only' : ''}.
+            </span>
+            <button type="button" className="btn btn-secondary" disabled={leaving} onClick={() => void onLeave()}>
+              {leaving ? 'Going back…' : 'Back to university admin'}
+            </button>
+          </div>
+        )}
         {children}
       </main>
     </div>

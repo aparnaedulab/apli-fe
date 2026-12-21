@@ -1,0 +1,156 @@
+/* Two-factor sign-in dialog: plain values, so it looks the same in every layout. */
+.tf-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(11 20 45 / 0.45);
+}
+
+.tf-box {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #fff;
+  color: #1d2433;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 24px 60px rgb(11 20 45 / 0.3);
+  outline: none;
+}
+
+.tf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.tf-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.tf-x {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef1f7;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.tf-box p {
+  margin: 0 0 12px;
+}
+
+.tf-on {
+  color: #157f3d;
+  font-weight: 600;
+}
+
+.tf-error {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #b42318;
+}
+
+.tf-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.tf-steps li {
+  margin-bottom: 10px;
+}
+
+.tf-key {
+  display: block;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f3f5fa;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+  user-select: all;
+}
+
+.tf-small {
+  font-size: 13px;
+  color: #5b6478;
+}
+
+.tf-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tf-field input {
+  padding: 9px 12px;
+  border: 1px solid #d5ddef;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.tf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tf-btn {
+  padding: 9px 16px;
+  border: 1px solid #d5ddef;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tf-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tf-btn.is-primary {
+  border-color: #2453ff;
+  background: #2453ff;
+  color: #fff;
+}
+
+.tf-btn.is-danger {
+  border-color: #c4320a;
+  background: #c4320a;
+  color: #fff;
+}
+
+.tf-codes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.tf-codes code {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f3f5fa;
+  font-size: 15px;
+  text-align: center;
+}

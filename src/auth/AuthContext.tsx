@@ -23,6 +23,12 @@ export interface AuthUser {
   collegeId?: string;
   /** A student of one of the university's own departments, rather than of an affiliated college. */
   inUniversityUnit?: boolean;
+  /**
+   * Set while a university admin works inside one of its own departments'
+   * placement cells. `role` then reads CAMPUS; full is as the placement
+   * officer, read as the read-only Viewer.
+   */
+  actingUnit?: { collegeId: string; name: string; access: 'full' | 'read' };
   companyId?: string;
   candidateId?: string;
   /** The institution this session is standing in. */
@@ -77,7 +83,10 @@ interface AuthState {
   modules: string[];
   /** True until the first /me has settled, so guards do not redirect early. */
   loading: boolean;
+  /** Throws TwoFactorNeeded when the account asks for a code after the password. */
   login: (email: string, password: string) => Promise<AuthUser>;
+  /** The second step: a code from the authenticator app, or a recovery code. */
+  loginCode: (code: string) => Promise<AuthUser>;
   /**
    * Adopt a session the server has already opened. Registration signs the
    * person in as part of creating them, so there is nothing left to log in
@@ -112,6 +121,13 @@ export const HOME_FOR: Record<Role, string> = {
  * Where this particular person belongs. The platform team lands on the
  * console - their job is institutions, not one institution's rows.
  */
+/** The password was right, and the account asks for a code from its authenticator app next. */
+export class TwoFactorNeeded extends Error {
+  constructor() {
+    super('Enter the code from your authenticator app.');
+  }
+}
+
 export function homeFor(user: Pick<AuthUser, 'role' | 'isPlatform' | 'isContentAuthor'>): string {
   if (user.isContentAuthor) return '/platform/tests';
   // The super admin opens on the dashboard.
@@ -169,7 +185,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const view = await api.post<SessionView>('/auth/login', { email, password });
+      const view = await api.post<SessionView | { twoFactor: true }>('/auth/login', { email, password });
+      if ('twoFactor' in view) throw new TwoFactorNeeded();
+      take(view);
+      return view.user;
+    },
+    [take],
+  );
+
+  const loginCode = useCallback(
+    async (code: string) => {
+      const view = await api.post<SessionView>('/auth/login/code', { code });
       take(view);
       return view.user;
     },
@@ -235,8 +261,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasModule = useCallback((key: string) => modules.includes(key), [modules]);
 
   const value = useMemo(
-    () => ({ user, tenant, modules, loading, login, adopt, logout, can, hasModule, actAs, refresh }),
-    [user, tenant, modules, loading, login, adopt, logout, can, hasModule, actAs, refresh],
+    () => ({ user, tenant, modules, loading, login, loginCode, adopt, logout, can, hasModule, actAs, refresh }),
+    [user, tenant, modules, loading, login, loginCode, adopt, logout, can, hasModule, actAs, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

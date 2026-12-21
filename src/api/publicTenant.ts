@@ -27,4 +27,9 @@ export const publicTenantApi = {
   /** 404 for an unknown or not-yet-live address, 503 while suspended. */
   get: (slug: string) =>
     api.get<{ tenant: PublicTenant }>(`/public/tenants/${encodeURIComponent(slug)}`),
+  /** A college's own portal, /c/<slug>: the same shape, and the university it belongs to. */
+  college: (slug: string) =>
+    api.get<{ tenant: PublicTenant; partOf: { name: string; shortName: string | null; slug: string } }>(
+      `/public/college-portals/${encodeURIComponent(slug)}`,
+    ),
 };

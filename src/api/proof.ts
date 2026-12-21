@@ -119,6 +119,7 @@ export interface StudentSimulation {
 }
 
 export interface Certificate {
+  kind?: undefined;
   code: string;
   student: string;
   simulation: string;
@@ -126,6 +127,22 @@ export interface Certificate {
   hours: number;
   company: string;
   completedAt: string;
+}
+
+/** An internship completion letter a college issued. */
+export interface InternshipLetter {
+  kind: 'internship-letter';
+  code: string;
+  student: string;
+  college: string;
+  organisation: string;
+  role: string;
+  from: string;
+  to: string;
+  credits: number | null;
+  issuedAt: string;
+  /** False when the college's record changed after the letter was issued. */
+  unchanged: boolean;
 }
 
 export type Evidence = 'COLLEGE_VERIFIED' | 'EMPLOYER_VERIFIED' | 'SELF_REPORTED';
@@ -217,7 +234,7 @@ export const proofApi = {
 
   /* --- public --- */
   certificate: (code: string) =>
-    api.get<{ certificate: Certificate }>(`/proof/certificates/${encodeURIComponent(code)}`).then((r) => r.certificate),
+    api.get<{ certificate: Certificate | InternshipLetter }>(`/proof/certificates/${encodeURIComponent(code)}`).then((r) => r.certificate),
 };
 
 /** Where a certificate can be checked by anyone, for sharing. */

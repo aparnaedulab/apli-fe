@@ -365,6 +365,11 @@ function InternshipCard({
             Certificate →
           </a>
         )}
+        {i.letter && (
+          <button type="button" className="sa-btn is-small" onClick={() => void internshipApi.myLetter(i.id).catch(() => undefined)}>
+            Download completion letter
+          </button>
+        )}
       </div>
       {i.evaluation?.note && <p className="pp-explain" style={{ marginTop: 10 }}>"{i.evaluation.note}"</p>}
 

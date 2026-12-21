@@ -4,6 +4,18 @@ import { useAuth } from '../../auth/AuthContext';
 import { answer, areaFor, GUIDES, onThisPage, type Area, type GuideEntry } from './guideContent';
 import './AppGuide.css';
 
+/** The recorded walkthroughs (scripts/record-videos.mjs), read once per page load. */
+interface Video {
+  file: string;
+  title: string;
+  seconds: number;
+}
+let videos: Promise<Partial<Record<Area, Video>>> | null = null;
+const loadVideos = () =>
+  (videos ??= fetch('/videos/manifest.json')
+    .then((r): Promise<Partial<Record<Area, Video>>> => (r.ok ? r.json() : Promise.resolve({})))
+    .catch((): Partial<Record<Area, Video>> => ({})));
+
 const read = (k: string) => {
   try {
     return window.localStorage.getItem(k);
@@ -32,6 +44,7 @@ export default function AppGuide({ area: forced, noTour = false }: { area?: Area
   const area = forced ?? areaFor(pathname);
   const [open, setOpen] = useState(false);
   const [touring, setTouring] = useState(false);
+  const [watching, setWatching] = useState<Video | null>(null);
   const tourKey = user && area ? `guide.tour.${area}.${user.id}` : null;
 
   // First visit to this portal by this person: the tour.
@@ -70,8 +83,13 @@ export default function AppGuide({ area: forced, noTour = false }: { area?: Area
             setOpen(false);
             setTouring(true);
           }}
+          onVideo={(v) => {
+            setOpen(false);
+            setWatching(v);
+          }}
         />
       )}
+      {watching && <VideoPlayer video={watching} onClose={() => setWatching(null)} />}
       {touring && (
         <Tour
           name={guide.name}
@@ -89,9 +107,29 @@ export default function AppGuide({ area: forced, noTour = false }: { area?: Area
   );
 }
 
-function GuidePanel({ area, pathname, onClose, onTour }: { area: Area; pathname: string; onClose: () => void; onTour: () => void }) {
+function GuidePanel({
+  area,
+  pathname,
+  onClose,
+  onTour,
+  onVideo,
+}: {
+  area: Area;
+  pathname: string;
+  onClose: () => void;
+  onTour: () => void;
+  onVideo: (v: Video) => void;
+}) {
   const navigate = useNavigate();
   const guide = GUIDES[area];
+  const [video, setVideo] = useState<Video | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadVideos().then((m) => live && setVideo(m[area] ?? null));
+    return () => {
+      live = false;
+    };
+  }, [area]);
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -211,6 +249,11 @@ function GuidePanel({ area, pathname, onClose, onTour }: { area: Area; pathname:
         <button type="button" className="gd-tour" onClick={onTour}>
           ▶ Take the tour again
         </button>
+        {video && (
+          <button type="button" className="gd-tour" onClick={() => onVideo(video)}>
+            ▶ Watch the video ({Math.max(1, Math.round(video.seconds / 60))} min)
+          </button>
+        )}
       </footer>
     </div>
   );
@@ -304,6 +347,28 @@ function Tour({
             </button>
           </span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function VideoPlayer({ video, onClose }: { video: Video; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="gd-tour-backdrop gd-video" role="dialog" aria-modal="true" aria-label={video.title} onClick={onClose}>
+      <div className="gd-video-box" onClick={(e) => e.stopPropagation()}>
+        <div className="gd-tour-top">
+          <span className="gd-tour-kicker">{video.title}</span>
+          <button type="button" className="gd-x" onClick={onClose} aria-label="Close the video">
+            ×
+          </button>
+        </div>
+        {/* Captions are part of the picture; there is no sound to miss. */}
+        <video src={video.file} controls autoPlay muted playsInline />
       </div>
     </div>
   );

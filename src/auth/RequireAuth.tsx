@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { departmentsApi } from '../api/departments';
 import { homeFor, useAuth, type Role } from './AuthContext';
 
 interface RequireAuthProps {
@@ -18,8 +19,10 @@ interface RequireAuthProps {
  * someone to their own dashboard hides the fact that they lack access.
  */
 export default function RequireAuth({ children, roles, platform, authors }: RequireAuthProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, refresh } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
 
   if (loading) {
     return (
@@ -45,9 +48,38 @@ export default function RequireAuth({ children, roles, platform, authors }: Requ
           You are signed in as {user.fullName}. This part of the platform is not open to your
           account.
         </p>
-        <p className="status-back">
-          <Link to={homeFor(user)}>← Go to your dashboard</Link>
-        </p>
+        {user.actingUnit && roles?.includes('ADMIN') ? (
+          <>
+            <p className="status-lede">
+              You are working in the placement cell of {user.actingUnit.name}. Go back to the university admin to open
+              this page.
+            </p>
+            <p className="status-back">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={leaving}
+                onClick={async () => {
+                  setLeaving(true);
+                  try {
+                    await departmentsApi.leave();
+                    await refresh();
+                    navigate(location.pathname, { replace: true });
+                  } finally {
+                    setLeaving(false);
+                  }
+                }}
+              >
+                {leaving ? 'Going back…' : 'Back to university admin'}
+              </button>{' '}
+              <Link to={homeFor(user)}>Stay in the placement cell</Link>
+            </p>
+          </>
+        ) : (
+          <p className="status-back">
+            <Link to={homeFor(user)}>← Go to your dashboard</Link>
+          </p>
+        )}
       </main>
     );
   }

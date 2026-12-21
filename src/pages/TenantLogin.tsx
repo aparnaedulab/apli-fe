@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { publicTenantApi, type PublicTenant } from '../api/publicTenant';
-import { homeFor, useAuth } from '../auth/AuthContext';
+import { homeFor, TwoFactorNeeded, useAuth } from '../auth/AuthContext';
+import TwoFactorStep from '../components/TwoFactorStep';
 import ApliLogo from '../components/ApliLogo';
 import { applyTenantFavicon, applyTenantTheme, monogram } from '../lib/brand';
 import './Login.css';
@@ -18,16 +19,19 @@ import './TenantLogin.css';
  * than quietly sent somewhere unexpected.
  */
 
+/** For a college's portal: the university it belongs to. */
+type PartOf = { name: string; shortName: string | null; slug: string };
+
 type Load =
   | { state: 'loading' }
-  | { state: 'ready'; tenant: PublicTenant }
+  | { state: 'ready'; tenant: PublicTenant; partOf: PartOf | null }
   | { state: 'missing'; message: string };
 
 /** Digits only, for tel: and wa.me links. A leading + is kept for tel:. */
 const dial = (v: string) => v.replace(/[^\d+]/g, '');
 const whatsapp = (v: string) => v.replace(/\D/g, '');
 
-export default function TenantLogin() {
+export default function TenantLogin({ college = false }: { college?: boolean }) {
   const { slug = '' } = useParams<{ slug: string }>();
   const { user, tenant: sessionTenant, loading, login } = useAuth();
   const emailRef = useRef<HTMLInputElement>(null);
@@ -38,13 +42,13 @@ export default function TenantLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoad({ state: 'loading' });
-    publicTenantApi
-      .get(slug)
-      .then(({ tenant }) => !cancelled && setLoad({ state: 'ready', tenant }))
+    (college ? publicTenantApi.college(slug) : publicTenantApi.get(slug).then((r) => ({ ...r, partOf: null })))
+      .then(({ tenant, partOf }) => !cancelled && setLoad({ state: 'ready', tenant, partOf }))
       .catch((err) => {
         if (cancelled) return;
         setLoad({
@@ -58,7 +62,7 @@ export default function TenantLogin() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, college]);
 
   // Paint the page in the institution's colours while it is open, and hand
   // back whatever the session's own institution uses when it closes.
@@ -112,12 +116,13 @@ export default function TenantLogin() {
   }
 
   const t = load.tenant;
+  const partOf = load.partOf;
 
   // Signed in, whether just now or already. Platform staff and companies are
   // not any one institution's, so they go straight home. Someone who belongs
   // to a different institution is told which one rather than redirected.
   if (user) {
-    if (user.isPlatform || !sessionTenant || sessionTenant.slug === t.slug) {
+    if (user.isPlatform || !sessionTenant || sessionTenant.slug === (partOf?.slug ?? t.slug)) {
       return <Navigate to={homeFor(user)} replace />;
     }
     return (
@@ -125,7 +130,7 @@ export default function TenantLogin() {
         <div className="tenant-missing-card">
           <h1>You are signed in to {sessionTenant.name}</h1>
           <p>
-            Your account belongs to {sessionTenant.name}, not {t.name}. Carry on there, or sign
+            Your account belongs to {sessionTenant.name}, not {partOf?.name ?? t.name}. Carry on there, or sign
             out first to use a different account.
           </p>
           <p className="tenant-missing-actions">
@@ -147,6 +152,11 @@ export default function TenantLogin() {
       // Where to go is decided by the render above, once the session is in.
       await login(email, password);
     } catch (err) {
+      if (err instanceof TwoFactorNeeded) {
+        setNeedsCode(true);
+        setSubmitting(false);
+        return;
+      }
       setError(
         err instanceof ApiError ? err.message : 'Could not reach the server. Check that it is running.',
       );
@@ -175,8 +185,19 @@ export default function TenantLogin() {
         </div>
 
         <h1>Sign in</h1>
-        <p className="login-sub">The {t.shortName || t.name} placement portal.</p>
+        <p className="login-sub">
+          The {t.shortName || t.name} placement portal{partOf ? `, part of ${partOf.shortName || partOf.name}` : ''}.
+        </p>
 
+        {needsCode ? (
+          <TwoFactorStep
+            onDone={() => undefined}
+            onBack={() => {
+              setNeedsCode(false);
+              setPassword('');
+            }}
+          />
+        ) : (
         <form onSubmit={onSubmit} noValidate>
           {error && (
             <p className="login-error" role="alert">
@@ -226,6 +247,7 @@ export default function TenantLogin() {
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        )}
 
         <p className="login-foot">
           Students: your placement cell sends your invitation, or shares a batch code to join with.

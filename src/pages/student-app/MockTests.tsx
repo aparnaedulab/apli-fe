@@ -143,7 +143,7 @@ function Card({ t }: { t: MockCard }) {
       <div className="mt-card-top">
         <span className="mt-stream">{t.stream}</span>
         {t.level && <span className="mt-level">{t.level}</span>}
-        {t.fromInstitution && <span className="mt-level">From your institution</span>}
+        {t.fromInstitution && <span className="mt-level">{t.fromCollege ? 'From your placement cell' : 'From your institution'}</span>}
         {t.mine.inProgress && <span className="mt-live">In progress</span>}
       </div>
       {t.scheduled && <ScheduledNote s={t.scheduled} />}

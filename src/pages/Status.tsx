@@ -40,7 +40,7 @@ export default function Status() {
           ok={!!health}
         />
         <Row
-          label="PostgreSQL"
+          label="MySQL"
           value={health?.database ?? (error ? 'unknown' : 'checking')}
           ok={health?.database === 'connected'}
         />

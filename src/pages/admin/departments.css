@@ -1,0 +1,11 @@
+.dp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 900px; }
+.dp-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--border, #e3e5ea); border-radius: 10px; background: var(--surface, #fff); }
+.dp-main { display: grid; gap: 4px; min-width: 0; }
+.dp-meta { color: var(--muted, #667085); font-size: 0.9rem; }
+.dp-note { max-width: 900px; margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: #f4f6fb; color: var(--muted, #475467); }
+.dp-empty { max-width: 900px; padding: 18px; border: 1px dashed var(--border, #d0d5dd); border-radius: 10px; color: var(--muted, #475467); }
+@media (max-width: 640px) { .dp-row { flex-direction: column; align-items: stretch; } }
+
+/* The banner inside a department's placement cell. */
+.dp-acting { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fff7e6; border: 1px solid #f5d08a; color: #5c3d00; }
+.dp-acting button { white-space: nowrap; }

@@ -71,6 +71,8 @@ export interface Internship {
   mentorLinkIssued: boolean;
   certificateUrl: string | null;
   abcSubmittedAt: string | null;
+  /** The completion letter the college issued, with its public check code. */
+  letter: { code: string; issuedAt: string } | null;
   hasEnded: boolean;
   logs: InternshipLog[];
   createdAt: string;
@@ -180,6 +182,9 @@ export const internshipApi = {
     api.put<{ internship: CollegeInternship }>(`/internships/college/${id}/credits`, { credits }),
   complete: (id: string, certificateUrl?: string) =>
     api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/complete`, { certificateUrl }),
+  issueLetter: (id: string) => api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/letter`),
+  collegeLetter: (id: string, name: string) => api.download(`/internships/college/${id}/letter.pdf`, `internship-letter-${name}.pdf`),
+  myLetter: (id: string) => api.download(`/internships/mine/${id}/letter.pdf`, 'internship-completion-letter.pdf'),
   markAbc: (id: string, at?: string) =>
     api.post<{ internship: CollegeInternship }>(`/internships/college/${id}/abc`, { at }),
   mentors: () => api.get<{ mentors: CollegeMentor[] }>('/internships/college/mentors').then((r) => r.mentors),

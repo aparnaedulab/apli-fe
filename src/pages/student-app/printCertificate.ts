@@ -29,6 +29,8 @@ export function printCertificate(c: Certificate, studentName: string) {
     .join('');
   const code = c.certificateCode ?? '';
   const verify = `${window.location.origin}/certificates/${code}`;
+  // Drawn by the server, which only answers for a real certificate.
+  const qr = `${window.location.origin}/api/proof/certificates/${encodeURIComponent(code)}/qr.svg`;
   const skills = c.simulation.skills.slice(0, 5);
   const logo = c.simulation.company.logoUrl
     ? `<img src="${esc(c.simulation.company.logoUrl)}" alt="" />`
@@ -187,14 +189,16 @@ export function printCertificate(c: Certificate, studentName: string) {
   .seal big { display: block; font-size: 18pt; }
   .seal small { display: block; font-size: 6.5pt; letter-spacing: 0.12em; text-transform: uppercase; }
   .verify {
-    margin-top: 6mm;
-    padding-top: 3mm;
+    margin-top: 4mm;
+    padding-top: 2mm;
     border-top: 1px dashed #cfd7e6;
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    gap: 6mm;
     font-size: 8.5pt;
     color: #8591ad;
   }
+  .verify .qr { width: 15mm; height: 15mm; margin-left: auto; }
   .verify b { color: #2453ff; font-family: Consolas, 'Courier New', monospace; font-size: 10pt; }
   .hint {
     position: fixed;
@@ -259,6 +263,7 @@ export function printCertificate(c: Certificate, studentName: string) {
       <div class="verify">
         <span>Certificate code <b>${esc(code)}</b></span>
         <span>Check it is real: ${esc(verify)}</span>
+        <img class="qr" src="${esc(qr)}" alt="QR code for the check page" />
       </div>
     </div></div>
   </div>

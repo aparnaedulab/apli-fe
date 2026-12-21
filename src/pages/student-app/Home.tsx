@@ -1,3 +1,4 @@
+import { StreakPanel } from '../../components/Streak';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -229,6 +230,7 @@ export default function Home() {
               </div>
 
               <aside className="sa-aside">
+                <StreakPanel compact />
                 <section className="sa-panel is-white">
                   <div className="sa-panel-head">
                     <h2>Certificates</h2>

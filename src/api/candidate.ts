@@ -96,6 +96,17 @@ export interface CompletionSection {
   hint: string;
 }
 
+export interface Streak {
+  current: number;
+  longest: number;
+  practisedToday: boolean;
+  keepGoing: boolean;
+  totalDays: number;
+  week: { date: string; label: string; practised: boolean; future: boolean }[];
+  weekDone: number;
+  goal: number | null;
+}
+
 export interface Profile {
   id: string;
   fullName: string;
@@ -231,6 +242,10 @@ export const candidateApi = {
 
   buildResume: (build: ResumeBuild & { name?: string }) =>
     api.post<{ url: string; resume: SavedResume; profile: Profile }>('/candidate/resume/build', build),
+
+  /** Their own practice streak; nobody else sees it. */
+  streak: () => api.get<{ streak: Streak }>('/candidate/streak').then((r) => r.streak),
+  setStreakGoal: (days: number | null) => api.put<{ streak: Streak }>('/candidate/streak/goal', { days }).then((r) => r.streak),
 
   /** Save a recorded introduction of up to a minute; replaces the last one. */
   saveIntroVideo: (video: Blob, seconds: number) => {

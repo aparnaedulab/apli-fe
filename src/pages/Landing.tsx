@@ -56,6 +56,11 @@ export default function Landing() {
   return (
     <div className={`lp ${motion ? 'is-motion' : ''}`} ref={root}>
       <Intro motion={motion} />
+      {data.text?.notice && (
+        <p className="lp-notice" role="status">
+          {data.text.notice}
+        </p>
+      )}
       <a href="#main" className="lp-skip">
         Skip to content
       </a>
@@ -73,9 +78,9 @@ export default function Landing() {
         <ForCompanies data={data} />
         <ForUniversities data={data} />
         <Faq />
-        <FinalCall />
+        <FinalCall line={data.text?.final} />
       </main>
-      <Footer />
+      <Footer tagline={data.text?.tagline} />
     </div>
   );
 }
@@ -83,6 +88,9 @@ export default function Landing() {
 /* -------------------------------------------------------------------------- */
 /* The data                                                                    */
 /* -------------------------------------------------------------------------- */
+
+/** The platform team's wording where it gave one, the page's own otherwise. */
+const say = (custom: string | undefined, own: string) => custom?.trim() || own;
 
 const EMPTY: LandingData = {
   companies: [],
@@ -360,19 +368,21 @@ function Hero({ motion, data }: { motion: boolean; data: Data }) {
         <div className="lp-hero-copy">
           <p className="lp-eyebrow lp-rise" style={{ '--d': 0 } as CSSProperties}>
             <span className="lp-live" aria-hidden="true" />
-            Free work simulations for students in India
+            {say(data.text?.eyebrow, 'Free work simulations for students in India')}
           </p>
           <h1 className="lp-title">
             <span className="lp-line lp-rise" style={{ '--d': 1 } as CSSProperties}>
-              Experience first.
+              {say(data.text?.title1, 'Experience first.')}
             </span>
             <span className="lp-line lp-rise" style={{ '--d': 2 } as CSSProperties}>
-              <span className="lp-mark">The job follows.</span>
+              <span className="lp-mark">{say(data.text?.title2, 'The job follows.')}</span>
             </span>
           </h1>
           <p className="lp-lede lp-rise" style={{ '--d': 3 } as CSSProperties}>
-            Spend a few hours on real work set by a real company. Talk it through with their team, and leave with a
-            certificate anyone can verify. Open to every student, from every college.
+            {say(
+              data.text?.lede,
+              'Spend a few hours on real work set by a real company. Talk it through with their team, and leave with a certificate anyone can verify. Open to every student, from every college.',
+            )}
           </p>
           <div className="lp-hero-actions lp-rise" style={{ '--d': 4 } as CSSProperties}>
             <a href="#simulations" className="lp-btn lp-btn-primary lp-btn-lg">
@@ -1207,12 +1217,12 @@ function Faq() {
 /* Final call and footer                                                       */
 /* -------------------------------------------------------------------------- */
 
-function FinalCall() {
+function FinalCall({ line }: { line?: string }) {
   return (
     <section className="lp-final">
       <span className="lp-final-glow" aria-hidden="true" />
       <div className="lp-wrap lp-final-in" data-reveal>
-        <h2>Your first piece of real work is a few hours away.</h2>
+        <h2>{say(line, 'Your first piece of real work is a few hours away.')}</h2>
         <div className="lp-hero-actions is-center">
           <Link to="/register/student" className="lp-btn lp-btn-primary lp-btn-lg">
             Create a free account
@@ -1226,13 +1236,13 @@ function FinalCall() {
   );
 }
 
-function Footer() {
+function Footer({ tagline }: { tagline?: string }) {
   return (
     <footer className="lp-footer">
       <div className="lp-wrap lp-footer-in">
         <div className="lp-footer-brand">
           <ApliLogo className="lp-footer-logo" title="Apli.ai" />
-          <p>Work simulations that lead to jobs.</p>
+          <p>{say(tagline, 'Work simulations that lead to jobs.')}</p>
         </div>
         <nav aria-label="Students">
           <b>Students</b>

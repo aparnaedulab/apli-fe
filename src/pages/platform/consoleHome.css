@@ -1,0 +1,136 @@
+/* Platform console: the home page's reviews and text */
+.ch-block {
+  margin-top: 28px;
+  padding: 22px 24px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ch-block h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.ch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.ch-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #d5ddef;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ch-tabs button.is-on {
+  border-color: #2453ff;
+  background: #eef2ff;
+  color: #1a3ad1;
+}
+
+.ch-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #eef1f7;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ch-empty {
+  margin: 8px 0 0;
+  color: #5b6478;
+}
+
+.ch-reviews {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-review {
+  padding: 14px 16px;
+  border: 1px solid #e9edf5;
+  border-radius: 12px;
+}
+
+.ch-stars {
+  color: #f5a524;
+  letter-spacing: 2px;
+}
+
+.ch-stars span {
+  color: #d9dee8;
+}
+
+.ch-quote {
+  margin: 6px 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ch-who {
+  margin: 0 0 10px;
+  color: #5b6478;
+  font-size: 13px;
+}
+
+.ch-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ch-form {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.ch-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ch-field span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ch-field small {
+  color: #8a93a6;
+  font-weight: 400;
+}
+
+.ch-field input,
+.ch-field textarea {
+  padding: 9px 12px;
+  border: 1px solid #d5ddef;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.ch-save {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ch-saved {
+  color: #157f3d;
+  font-size: 14px;
+}
