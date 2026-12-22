@@ -1734,3 +1734,114 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* "Where do you study?": the country code picker, full width, with two-line rows. */
+.su-cp {
+  width: 100%;
+}
+.su-cp-btn {
+  width: 100%;
+  min-height: 52px;
+  gap: 10px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.su-cp-btn.has-value {
+  border-color: var(--su-blue);
+  background: var(--su-blue-soft);
+}
+.su-cp-btn .su-cc-caret {
+  margin-left: auto;
+}
+.su-cp-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.su-cp-text b {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.su-cp-text i {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--su-ink-2);
+}
+.su-cp-text.is-placeholder {
+  color: var(--su-ink-3);
+  font-size: 15px;
+}
+.su-cp-pop {
+  right: 0;
+  width: auto;
+}
+.su-cp-search {
+  position: relative;
+}
+.su-cp-search .su-cc-search {
+  width: 100%;
+}
+.su-cp-label {
+  margin: 8px 4px 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--su-ink-3);
+}
+.su-cp-list {
+  max-height: 280px;
+}
+.su-cp-list li {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.su-cp-list li .su-cp-text b,
+.su-cp-list li .su-cp-text i {
+  white-space: normal;
+}
+.su-cp-list li.is-on .su-cp-text b {
+  color: var(--su-blue);
+}
+.su-cp-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--su-blue-soft);
+  color: var(--su-blue);
+  font-weight: 700;
+  font-size: 12px;
+}
+.su-cp-tick {
+  margin-left: auto;
+  color: var(--su-blue);
+  font-weight: 700;
+}
+
+/* Course and Batch: the same box, one line, the height of the other fields. */
+.su-cp-btn.is-plain {
+  min-height: 48px;
+  padding: 0 14px;
+}
+.su-cp-btn.is-plain .su-cp-text.is-placeholder {
+  font-size: 15px;
+}
+.su-cp-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.su-cp-btn:disabled:hover {
+  border-color: var(--su-line);
+}
+.su-cp .su-cc-caret {
+  font-size: 15px;
+  color: var(--su-ink-2);
+  transition: transform 0.15s ease;
+}
+.su-cp-btn[aria-expanded='true'] .su-cc-caret {
+  transform: rotate(180deg);
+}

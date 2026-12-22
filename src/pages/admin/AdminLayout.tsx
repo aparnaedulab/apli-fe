@@ -1,4 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { platformApi } from '../../api/platform';
 import { studentActivityApi } from '../../api/studentActivity';
 import { useAuth } from '../../auth/AuthContext';
 import { AppFrame, type NavItem as FrameItem } from '../student-app/Shell';
@@ -110,17 +112,72 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     // The super admin verifies companies on the console's Companies tab; the
     // university's own list would be a second "Companies".
     const menu = MENU.filter((m) => allowed(m) && !(platform && m.to === '/admin/companies'));
-    return [...MAIN.filter(allowed), ...(platform ? CONSOLE : []), ...menu]
+    // The university's set-up steps, always one click away for the super admin.
+    const setup: NavItem[] = platform
+      ? [{ to: tenant ? `/platform/tenants/${tenant.id}` : '/platform/new', label: 'University set-up' }]
+      : [];
+    return [...MAIN.filter(allowed), ...setup, ...(platform ? CONSOLE : []), ...menu]
       .filter((n) => !seen.has(n.to) && seen.add(n.to))
       .map((n) => (n.to === '/admin/work' ? { ...n, badge: inReview } : n));
-  }, [allowed, inReview, platform]);
+  }, [allowed, inReview, platform, tenant]);
 
   return (
     <AppFrame nav={nav} home="/admin" className="adm" more>
       <div className="sa-wrap adm-page">
-        {/* The super admin is put inside the university on signing in; that takes a moment. */}
-        {user?.isPlatform && !tenant ? <p className="muted">Loading…</p> : children}
+        {/* The super admin is put inside the university on signing in; that takes a moment - unless there is none yet. */}
+        {user?.isPlatform && !tenant ? <NoUniversityYet /> : children}
       </div>
     </AppFrame>
+  );
+}
+
+/**
+ * A super admin outside any university. Usually for a moment, while signing in
+ * puts them inside it; on a fresh install there is no university to go into,
+ * and every screen here is about one, so say where to start instead.
+ */
+function NoUniversityYet() {
+  const { actAs } = useAuth();
+  const [none, setNone] = useState(false);
+  const [stuck, setStuck] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    platformApi
+      .tenants()
+      .then((r) => {
+        if (!live) return;
+        if (r.tenants.length === 0) return setNone(true);
+        // Added since signing in, or still a draft: step into it now rather than waiting for the next sign-in.
+        const home = r.tenants.find((t) => t.status === 'ACTIVE') ?? r.tenants[0]!;
+        actAs(home.id).catch(() => live && setStuck(home.id));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [actAs]);
+  if (stuck) {
+    return (
+      <section className="adm-none">
+        <h1>Could not open the university</h1>
+        <p>Its set-up is still open; carry on from there, or refresh this page to try again.</p>
+        <Link to={`/platform/tenants/${stuck}`} className="btn btn-primary">
+          Go to university set-up
+        </Link>
+      </section>
+    );
+  }
+  if (!none) return <p className="muted">Loading…</p>;
+  return (
+    <section className="adm-none">
+      <h1>No university set up yet</h1>
+      <p>
+        Everything here belongs to a university: its colleges, students and placements. Add the university first, then its
+        colleges and their students. Companies can sign up meanwhile; verify them under Companies (verify).
+      </p>
+      <Link to="/platform/new" className="btn btn-primary">
+        Add a university
+      </Link>
+    </section>
   );
 }

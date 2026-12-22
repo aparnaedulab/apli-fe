@@ -5,7 +5,6 @@ import ApliLogo from '../../components/ApliLogo';
 import { ApiError } from '../../api/client';
 import {
   signupApi,
-  type CitySuggestion,
   type CollegeOption,
   type DegreeLevel,
   type SignupOptions,
@@ -13,6 +12,7 @@ import {
 import { useAuth } from '../../auth/AuthContext';
 import { prefersReducedMotion } from '../../lib/useReveal';
 import { Field, Strength } from './parts';
+import CityInput from './CityInput';
 import { guessCountry, isValidMobile } from './phone';
 import CountryCodePicker from './CountryCodePicker';
 import './signup.css';
@@ -65,16 +65,34 @@ const LATEST_DOB = yearsAgo(MIN_AGE);
 const EARLIEST_DOB = yearsAgo(MAX_AGE);
 const TODAY = new Date().toISOString().slice(0, 10);
 
+/** How far back a batch can go: alumni are welcome too. The server checks the same. */
+const OLDEST_START = thisYear - 50;
+
 /**
- * Batches a student can be in: joined up to six years ago, still studying
- * or finished last year. "2022 - 2026" for a four-year course.
+ * The academic year runs June to May, so in December 2026 the class
+ * finishing in 2027 is in its final year. This is that finishing year.
+ */
+const FINISHING_NOW = new Date().getMonth() >= 5 ? thisYear + 1 : thisYear;
+
+/**
+ * Every batch a student can be in, newest first: still studying, in the
+ * final year, or alumni who finished years ago. "2022 - 2026" for a
+ * four-year course. Nobody joins a class that has not started yet.
  */
 function batchesFor(years: number): { start: number; end: number }[] {
   const out: { start: number; end: number }[] = [];
-  for (let start = thisYear - 6; start <= thisYear; start += 1) {
-    if (start + years >= thisYear - 1) out.push({ start, end: start + years });
+  for (let start = FINISHING_NOW - 1; start >= OLDEST_START; start -= 1) {
+    out.push({ start, end: start + years });
   }
-  return out.reverse();
+  return out;
+}
+
+/** "Final year", "2 years to go" or "Alumni", by the academic year. */
+function batchNote(end: number) {
+  if (end < FINISHING_NOW) return 'Alumni';
+  if (end === FINISHING_NOW) return 'Final year';
+  const left = end - FINISHING_NOW;
+  return `Studying · ${left} year${left === 1 ? '' : 's'} to go`;
 }
 
 interface Errors {
@@ -343,7 +361,7 @@ export default function StudentSignup() {
                     <Strength password={password} />
                   </Field>
                   <Field id="su-city" label="City you live in" error={errors.city}>
-                    <CityInput value={city} onChange={setCity} />
+                    <CityInput id="su-city" value={city} onChange={setCity} />
                   </Field>
                   <Field id="su-phone" label="Mobile" error={errors.phone}>
                     <div className="su-phone">
@@ -435,23 +453,22 @@ export default function StudentSignup() {
                   </Field>
 
                   <Field id="su-course" label="Course" error={errors.course}>
-                    <select
+                    <Pick
                       id="su-course"
                       value={course}
                       disabled={!level}
-                      onChange={(e) => {
-                        setCourse(e.target.value);
+                      placeholder={level ? 'Choose your course' : 'Choose your level first'}
+                      search
+                      searchLabel="Search courses"
+                      options={[
+                        ...courses.map((c) => ({ value: c.name, label: c.name })),
+                        { value: OTHER_COURSE, label: 'Something else', sub: 'Type your course in the next box' },
+                      ]}
+                      onChange={(v) => {
+                        setCourse(v);
                         setStartYear('');
                       }}
-                    >
-                      <option value="">{level ? 'Choose your course' : 'Choose your level first'}</option>
-                      {courses.map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                      <option value={OTHER_COURSE}>Something else</option>
-                    </select>
+                    />
                   </Field>
                   {course === OTHER_COURSE && (
                     <Field id="su-course-other" label="Your course" error={errors.course}>
@@ -488,19 +505,20 @@ export default function StudentSignup() {
                   </Field>
                   <div className="su-row">
                     <Field id="su-batch" label="Batch" error={errors.startYear}>
-                      <select
+                      <Pick
                         id="su-batch"
-                        value={startYear}
+                        value={startYear === '' ? '' : String(startYear)}
                         disabled={!course}
-                        onChange={(e) => setStartYear(e.target.value ? Number(e.target.value) : '')}
-                      >
-                        <option value="">{course ? 'Joined – finishing' : 'Choose your course first'}</option>
-                        {batches.map((b) => (
-                          <option key={b.start} value={b.start}>
-                            {b.start} – {b.end}
-                          </option>
-                        ))}
-                      </select>
+                        placeholder={course ? 'Joined – finishing' : 'Choose your course first'}
+                        options={batches.map((b) => ({
+                          value: String(b.start),
+                          label: `${b.start} – ${b.end}`,
+                          sub: batchNote(b.end),
+                        }))}
+                        search
+                        searchLabel="Type a year, e.g. 2018"
+                        onChange={(v) => setStartYear(v ? Number(v) : '')}
+                      />
                     </Field>
                     <Field id="su-cgpa" label="CGPA" error={errors.cgpa} optional hint="Your college will verify this.">
                       <input
@@ -626,9 +644,163 @@ export default function StudentSignup() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Type two letters, pick from what comes back. Searches as the student types
- * (after a short pause), works from the keyboard, and shows the chosen
- * college as a chip that can be cleared.
+ * A dropdown in the same look as "Where do you study?": a box that opens a
+ * list, with a search on top once the list is long enough to need one.
+ */
+function Pick({
+  id,
+  value,
+  options,
+  onChange,
+  placeholder,
+  disabled,
+  searchLabel = 'Search',
+  search,
+}: {
+  id: string;
+  value: string;
+  options: { value: string; label: string; sub?: string }[];
+  onChange: (v: string) => void;
+  placeholder: string;
+  disabled?: boolean;
+  searchLabel?: string;
+  /** Always show the search box; otherwise only when the list is long. */
+  search?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [active, setActive] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const current = options.find((o) => o.value === value);
+  const searchable = search || options.length > 8;
+  const shown = q.trim() ? options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) : options;
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  useEffect(() => {
+    list.current?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+  }, [active, open]);
+
+  function openList() {
+    setQ('');
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  }
+
+  function choose(v: string) {
+    onChange(v);
+    setOpen(false);
+  }
+
+  function keys(e: React.KeyboardEvent) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) return openList();
+      setActive((a) => Math.min(a + 1, shown.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => Math.max(a - 1, 0));
+    } else if (e.key === 'Enter' && open) {
+      e.preventDefault();
+      if (shown[active]) choose(shown[active].value);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="su-cc su-cp" ref={box}>
+      <button
+        id={id}
+        type="button"
+        className={`su-cc-btn su-cp-btn is-plain ${current ? 'has-value' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={searchable && open ? undefined : keys}
+      >
+        <span className={`su-cp-text ${current ? '' : 'is-placeholder'}`}>{current ? <b>{current.label}</b> : placeholder}</span>
+        <span className="su-cc-caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div className="su-cc-pop su-cp-pop">
+          {searchable && (
+            <input
+              autoFocus
+              className="su-cc-search"
+              value={q}
+              placeholder={searchLabel}
+              aria-label={searchLabel}
+              autoComplete="off"
+              onChange={(e) => {
+                setQ(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={keys}
+            />
+          )}
+          <ul className="su-cc-list su-cp-list" role="listbox" ref={list}>
+            {shown.length === 0 && <li className="su-cc-empty">Nothing matches “{q.trim()}”.</li>}
+            {shown.map((o, i) => (
+              <li
+                key={o.value}
+                role="option"
+                aria-selected={o.value === value}
+                className={[i === active ? 'is-active' : '', o.value === value ? 'is-on' : ''].join(' ')}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(o.value);
+                }}
+                onMouseEnter={() => setActive(i)}
+              >
+                <span className="su-cp-text">
+                  <b>{o.label}</b>
+                  {o.sub && <i>{o.sub}</i>}
+                </span>
+                {o.value === value && (
+                  <span className="su-cp-tick" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Two capital letters for a college's tile: "Shivneri Institute of Technology" -> "SI". */
+function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter((w) => /^[A-Z]/.test(w))
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('') || name.slice(0, 2).toUpperCase()
+  );
+}
+
+/**
+ * "Where do you study?" as a dropdown, built like the country code picker.
+ *
+ * Closed, it shows the college picked (or "Choose your college"). Open, the
+ * colleges on Apli.ai are listed straight away with a search box on top;
+ * typing two letters searches every college the platform knows, by name or
+ * city.
  */
 function CollegePicker({
   value,
@@ -637,18 +809,19 @@ function CollegePicker({
   value: CollegeOption | null;
   onChange: (c: CollegeOption | null) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<CollegeOption[]>([]);
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
   const latest = useRef(0);
-
-  // Before two letters are typed the server offers the partner colleges, so
-  // the list is never empty when the field is opened.
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const searching = q.trim().length >= 2;
 
+  // Before two letters the server offers the partner colleges, so the list is never empty when opened.
   useEffect(() => {
+    if (!open) return;
     const text = searching ? q.trim() : '';
     const ticket = ++latest.current;
     setBusy(true);
@@ -661,213 +834,134 @@ function CollegePicker({
             setActive(0);
           }
         })
-        .catch(() => setResults([]))
+        .catch(() => ticket === latest.current && setResults([]))
         .finally(() => ticket === latest.current && setBusy(false));
     }, searching ? 220 : 0);
     return () => window.clearTimeout(t);
-  }, [q, searching]);
+  }, [q, searching, open]);
 
-  if (value) {
-    return (
-      <div className="su-chosen">
-        <span className="su-chosen-tile" aria-hidden="true">
-          {value.name
-            .split(/\s+/)
-            .filter((w) => /^[A-Z]/.test(w))
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join('')}
-        </span>
-        <span>
-          <b>{value.name}</b>
-          <i>{[value.city, value.institution].filter(Boolean).join(' · ')}</i>
-        </span>
-        <button type="button" onClick={() => onChange(null)} aria-label="Change college">
-          Change
-        </button>
-      </div>
-    );
+  // Close on a click anywhere else.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  // Keep the highlighted row in view while arrowing through the list.
+  useEffect(() => {
+    list.current?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+  }, [active, open]);
+
+  function openList() {
+    setQ('');
+    setActive(0);
+    setOpen(true);
   }
 
-  const listId = 'su-college-list';
-  const showList = open && searching;
+  function choose(c: CollegeOption) {
+    onChange(c);
+    setOpen(false);
+  }
 
   return (
-    <div className="su-combo">
-      <input
+    <div className="su-cc su-cp" ref={box}>
+      <button
         id="su-college"
-        role="combobox"
-        aria-expanded={showList}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={showList && results[active] ? `su-college-${results[active].id}` : undefined}
-        value={q}
-        placeholder="Start typing your college's name or city"
-        autoComplete="off"
-        onChange={(e) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        type="button"
+        className={`su-cc-btn su-cp-btn ${value ? 'has-value' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={(e) => {
-          if (!showList || results.length === 0) return;
-          if (e.key === 'ArrowDown') {
+          if (e.key === 'ArrowDown' && !open) {
             e.preventDefault();
-            setActive((a) => (a + 1) % results.length);
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setActive((a) => (a - 1 + results.length) % results.length);
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            onChange(results[active]!);
+            openList();
           }
         }}
-      />
-      {busy && <span className="su-spinner" aria-hidden="true" />}
-      {showList && (
-        <ul className="su-combo-list" id={listId} role="listbox">
-          {results.length === 0 && !busy ? (
-            <li className="su-combo-empty">No college found. Try another spelling, or say it is not listed.</li>
-          ) : (
-            results.map((c, i) => (
+      >
+        {value ? (
+          <>
+            <span className="su-chosen-tile" aria-hidden="true">
+              {initials(value.name)}
+            </span>
+            <span className="su-cp-text">
+              <b>{value.name}</b>
+              <i>{[value.city, value.institution].filter(Boolean).join(' · ')}</i>
+            </span>
+          </>
+        ) : (
+          <span className="su-cp-text is-placeholder">Choose your college</span>
+        )}
+        <span className="su-cc-caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <div className="su-cc-pop su-cp-pop">
+          <div className="su-cp-search">
+            <input
+              autoFocus
+              className="su-cc-search"
+              value={q}
+              placeholder="Search by college name or city"
+              aria-label="Search colleges"
+              aria-controls="su-college-list"
+              autoComplete="off"
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActive((a) => Math.min(a + 1, results.length - 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActive((a) => Math.max(a - 1, 0));
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (results[active]) choose(results[active]);
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setOpen(false);
+                }
+              }}
+            />
+            {busy && <span className="su-spinner" aria-hidden="true" />}
+          </div>
+          {!searching && results.length > 0 && <p className="su-cp-label">Colleges on Apli.ai</p>}
+          <ul className="su-cc-list su-cp-list" id="su-college-list" role="listbox" ref={list}>
+            {results.length === 0 && !busy && (
+              <li className="su-cc-empty">
+                {searching ? `No college matches “${q.trim()}”. Try another spelling, or choose “My college is not listed”.` : 'Type to search for your college.'}
+              </li>
+            )}
+            {results.map((c, i) => (
               <li
                 key={c.id}
                 id={`su-college-${c.id}`}
                 role="option"
-                aria-selected={i === active}
-                className={i === active ? 'is-active' : ''}
+                aria-selected={value?.id === c.id}
+                className={[i === active ? 'is-active' : '', value?.id === c.id ? 'is-on' : ''].join(' ')}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  onChange(c);
+                  choose(c);
                 }}
                 onMouseEnter={() => setActive(i)}
               >
-                <b>{c.name}</b>
-                <i>{[c.city, c.institution].filter(Boolean).join(' · ')}</i>
-              </li>
-            ))
-          )}
-        </ul>
-      )}
-      {!searching && results.length > 0 && (
-        <div className="su-college-quick">
-          <span className="su-college-quick-label">Colleges on Apli.ai - pick yours, or type to search</span>
-          <ul>
-            {results.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => onChange(c)}>
+                <span className="su-cp-tile" aria-hidden="true">
+                  {initials(c.name)}
+                </span>
+                <span className="su-cp-text">
                   <b>{c.name}</b>
                   <i>{[c.city, c.institution].filter(Boolean).join(' · ')}</i>
-                </button>
+                </span>
+                {value?.id === c.id && <span className="su-cp-tick" aria-hidden="true">✓</span>}
               </li>
             ))}
           </ul>
         </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * "City you live in": free typing, with Indian cities and towns suggested
- * after two letters. A suggestion fills in the spelling; nothing has to be
- * picked, so a city the lookup does not know is still accepted.
- */
-function CityInput({ value, onChange }: { value: string; onChange: (city: string) => void }) {
-  const [results, setResults] = useState<CitySuggestion[]>([]);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const latest = useRef(0);
-  // A city just picked is not searched for again.
-  const picked = useRef<string | null>(null);
-
-  useEffect(() => {
-    const text = value.trim();
-    if (text.length < 2 || text === picked.current) {
-      setResults([]);
-      return;
-    }
-    const ticket = ++latest.current;
-    const t = window.setTimeout(() => {
-      signupApi
-        .cities(text)
-        .then((r) => {
-          if (ticket === latest.current) {
-            setResults(r);
-            setActive(-1);
-          }
-        })
-        .catch(() => setResults([]));
-    }, 250);
-    return () => window.clearTimeout(t);
-  }, [value]);
-
-  function choose(c: CitySuggestion) {
-    picked.current = c.name;
-    onChange(c.name);
-    setResults([]);
-    setOpen(false);
-  }
-
-  const listId = 'su-city-list';
-  const showList = open && results.length > 0;
-
-  return (
-    <div className="su-combo">
-      <input
-        id="su-city"
-        role="combobox"
-        aria-expanded={showList}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={showList && active >= 0 ? `su-city-${active}` : undefined}
-        autoComplete="off"
-        value={value}
-        placeholder="Start typing, e.g. Nashik"
-        onChange={(e) => {
-          picked.current = null;
-          onChange(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => {
-          if (!showList) return;
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setActive((a) => (a + 1) % results.length);
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setActive((a) => (a <= 0 ? results.length - 1 : a - 1));
-          } else if (e.key === 'Enter' && active >= 0) {
-            e.preventDefault();
-            choose(results[active]!);
-          } else if (e.key === 'Escape') {
-            setOpen(false);
-          }
-        }}
-      />
-      {showList && (
-        <ul className="su-combo-list" id={listId} role="listbox">
-          {results.map((c, i) => (
-            <li
-              key={`${c.name}|${c.state ?? ''}`}
-              id={`su-city-${i}`}
-              role="option"
-              aria-selected={i === active}
-              className={i === active ? 'is-active' : ''}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(c);
-              }}
-              onMouseEnter={() => setActive(i)}
-            >
-              <b>{c.name}</b>
-              {c.state && <i>{c.state}</i>}
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );

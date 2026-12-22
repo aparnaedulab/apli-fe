@@ -1811,3 +1811,20 @@
   color: var(--brand);
   text-decoration: none;
 }
+
+/* A super admin before any university exists. */
+.adm-none {
+  max-width: 560px;
+  margin: 48px 0;
+}
+
+.adm-none h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.adm-none p {
+  margin: 0 0 18px;
+  color: #5b6782;
+  line-height: 1.55;
+}

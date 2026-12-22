@@ -130,6 +130,11 @@ export interface TenantRecord {
   unverifiedCompanyAccess: boolean;
   /** Whether a student signing up at its colleges gets a welcome email. */
   studentWelcomeEmail: boolean;
+  /** Grievance turnaround, in days. */
+  grievanceRespondDays: number;
+  grievanceCollegeDays: number;
+  grievanceUniversityDays: number;
+  grievanceAutoCloseDays: number;
   plan: string;
   completedSteps: StepKey[];
   launchedAt: string | null;
@@ -303,7 +308,7 @@ export interface BulkCoursePlan {
   summary: { courses: number; newCourses: number; newBranches: number; mapped: number; missing: number };
 }
 
-export type BulkKind = 'branches' | 'courses' | 'colleges';
+export type BulkKind = 'branches' | 'courses' | 'colleges' | 'programmes' | 'interests';
 
 function formWith(file: File): FormData {
   const form = new FormData();
@@ -356,6 +361,43 @@ export type BulkCollegeRow =
       officerEmail: string | null;
     }
   | { row: number; name: string; code: string; status: 'invalid'; problems: string[] };
+
+/** One row of a university's courses sheet, and what adding it would do. */
+export type BulkProgrammeRow =
+  | { row: number; course: string; status: 'existing' | 'new'; courseId: string | null; level: StudyLevel | null; years: number | null }
+  | { row: number; course: string; status: 'invalid'; problems: string[] };
+
+export interface BulkProgrammesResult {
+  preview: boolean;
+  rows: BulkProgrammeRow[];
+  summary: { rows: number; existing: number; new: number; invalid: number };
+  /** After adding: the courses, as the course list holds them. */
+  courses?: Catalogue['courses'];
+}
+
+/** One row of a skills-and-interests sheet, and what adding it would do. */
+export type BulkInterestRow =
+  | { row: number; value: string; status: 'new' | 'revive' | 'exists'; id: string | null }
+  | { row: number; value: string; status: 'invalid'; problems: string[] };
+
+export interface BulkInterestsResult {
+  preview: boolean;
+  rows: BulkInterestRow[];
+  summary: { rows: number; new: number; revive: number; exists: number; invalid: number };
+  added?: number;
+}
+
+export interface TenantSettingsInput {
+  welcomeEmail?: boolean;
+  allowSelfJoin?: boolean;
+  oneOfferDefault?: boolean;
+  academicYearStartMonth?: number;
+  responseDays?: number;
+  companyApprovalRequired?: boolean;
+  unverifiedCompanyAccess?: boolean;
+  grievance?: { respondDays: number; collegeDays: number; universityDays: number; autoCloseDays: number };
+  support?: { supportEmail: string; supportPhone: string; supportAltPhone: string; supportWhatsapp: string; officeHours: string };
+}
 
 export interface BulkCollegesResult {
   preview: boolean;
@@ -443,6 +485,8 @@ export const platformApi = {
     api.post<OnboardingState>(`/platform/tenants/${id}/steps/${step}/complete`),
   saveStudentSettings: (id: string, body: { welcomeEmail: boolean }) =>
     api.put<OnboardingState>(`/platform/tenants/${id}/students`, body),
+  /** The university's rules from the Features step; only what is sent changes. */
+  saveSettings: (id: string, body: TenantSettingsInput) => api.put<OnboardingState>(`/platform/tenants/${id}/settings`, body),
   saveFeatures: (id: string, selected: string[], unverifiedCompanyAccess?: boolean) =>
     api.put<OnboardingState & { result: { enabled: string[]; added: string[]; plan: string } }>(
       `/platform/tenants/${id}/features`,
@@ -506,6 +550,12 @@ export const platformApi = {
   /** The filled colleges template; rows with a problem are skipped and listed. */
   bulkColleges: (tenantId: string, file: File, preview: boolean) =>
     api.upload<BulkCollegesResult>(`/platform/bulk/tenants/${tenantId}/colleges?preview=${preview}`, formWith(file)),
+  /** The filled university-courses template. Adding creates new courses; the step saves the list. */
+  bulkProgrammes: (file: File, preview: boolean) =>
+    api.upload<BulkProgrammesResult>(`/platform/bulk/programmes/upload?preview=${preview}`, formWith(file)),
+  /** The filled skills-and-interests template: one list for the platform. */
+  bulkInterests: (file: File, preview: boolean) =>
+    api.upload<BulkInterestsResult>(`/platform/bulk/interests/upload?preview=${preview}`, formWith(file)),
   /** Offers more master branches under an existing course. */
   attachBranches:(courseId: string, branchIds: string[]) =>
     api.post<{ course: Catalogue['courses'][number] }>(`/platform/courses/${courseId}/branches`, { branchIds }),

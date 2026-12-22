@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../api/client';
 import { onboardDataApi } from '../../../api/onboardData';
-import { platformApi, type StudyLevel } from '../../../api/platform';
+import { platformApi, type BulkProgrammesResult, type Catalogue, type StudyLevel } from '../../../api/platform';
 import type { StepProps } from '../Onboarding';
 import { StepFooter } from '../ui';
 
@@ -33,12 +33,32 @@ export default function SimpleCoursesStep({ state, catalogue, onSaved, goto, upd
   const [years, setYears] = useState<number | ''>('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'one' | 'excel'>('one');
 
   const byId = useMemo(() => new Map(catalogue.courses.map((c) => [c.id, c])), [catalogue]);
   const byName = useMemo(() => new Map(catalogue.courses.map((c) => [c.name.toLowerCase(), c])), [catalogue]);
   const suggestions = catalogue.courses.filter((c) => !picked.includes(c.id));
   const known = byName.get(text.trim().toLowerCase());
   const missingLevel = picked.filter((id) => !byId.get(id)?.level).length;
+
+  // Picked but not saved yet: the list here is a draft until Save & continue.
+  const savedIds = useMemo(() => new Set(state!.programs.map((p) => p.courseId)), [state]);
+  const unsaved = picked.length !== savedIds.size || picked.some((id) => !savedIds.has(id));
+
+  /** What this university runs, by level; those still needing a level first. */
+  const chosen = useMemo(
+    () =>
+      [{ key: '', label: 'Needs a level' }, ...LEVELS.map((l) => ({ key: l.key as string, label: l.label }))]
+        .map((g) => ({
+          ...g,
+          rows: picked
+            .map((id) => byId.get(id))
+            .filter((c): c is NonNullable<typeof c> => Boolean(c) && (c!.level ?? '') === g.key)
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        }))
+        .filter((g) => g.rows.length),
+    [picked, byId],
+  );
 
   /** Changes a course's level or length on the shared list. */
   async function shape(id: string, data: { level?: StudyLevel | null; years?: number | null }) {
@@ -117,124 +137,176 @@ export default function SimpleCoursesStep({ state, catalogue, onSaved, goto, upd
 
   return (
     <>
-      <section className="sc-card">
-        <form className="sc-bar" onSubmit={add} noValidate>
-          <input
-            className="sc-in is-name"
-            list="sc-courses"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Type a course, e.g. B.Tech, MBA, B.Com"
-            aria-label="Course name"
-          />
-          <datalist id="sc-courses">
-            {suggestions.map((c) => (
-              <option key={c.id} value={c.name} />
-            ))}
-          </datalist>
-          {/* A course already on the list brings its own level and length. */}
-          {!known?.level && (
-            <>
-              <select
-                className="sc-in is-level"
-                value={level}
-                onChange={(e) => {
-                  const l = e.target.value as StudyLevel | '';
-                  setLevel(l);
-                  if (l && !years) setYears(LEVELS.find((x) => x.key === l)!.years);
-                }}
-                aria-label="Level"
-              >
-                <option value="">Level</option>
-                {LEVELS.map((l) => (
-                  <option key={l.key} value={l.key}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="sc-in is-years"
-                value={years}
-                onChange={(e) => setYears(e.target.value ? Number(e.target.value) : '')}
-                aria-label="Years"
-              >
-                <option value="">Years</option>
-                {YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {y} {y === 1 ? 'year' : 'years'}
-                  </option>
-                ))}
-              </select>
-            </>
+      <div className="sc-stack">
+        <section className="sc-card sc-add">
+          <div className="sc-add-head">
+            <h2 className="sc-h">Add courses</h2>
+            <div className="sc-seg" role="tablist" aria-label="How to add courses">
+              <button type="button" role="tab" aria-selected={mode === 'one'} className={mode === 'one' ? 'is-on' : ''} onClick={() => setMode('one')}>
+                One by one
+              </button>
+              <button type="button" role="tab" aria-selected={mode === 'excel'} className={mode === 'excel' ? 'is-on' : ''} onClick={() => setMode('excel')}>
+                Upload Excel
+              </button>
+            </div>
+          </div>
+          {mode === 'excel' ? (
+            <CourseExcel
+              onDone={(courses) => {
+                updateCatalogue((c) => ({
+                  ...c,
+                  courses: [...c.courses.filter((x) => !courses.some((n) => n.id === x.id)), ...courses],
+                }));
+                setPicked((p) => [...p, ...courses.map((x) => x.id).filter((id) => !p.includes(id))]);
+              }}
+            />
+          ) : (
+          <form onSubmit={add} noValidate>
+            <div className="sc-row">
+              <label className="sc-field is-name">
+                <span>Course name</span>
+                <input
+                  className="input"
+                  list="sc-courses"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Type a course, e.g. B.Tech, MBA, B.Com"
+                />
+                <datalist id="sc-courses">
+                  {suggestions.map((c) => (
+                    <option key={c.id} value={c.name} />
+                  ))}
+                </datalist>
+              </label>
+              {/* A course already on the list brings its own level and length. */}
+              {!known?.level && (
+                <>
+                  <label className="sc-field is-level">
+                    <span>Level</span>
+                    <select
+                      className="input"
+                      value={level}
+                      onChange={(e) => {
+                        const l = e.target.value as StudyLevel | '';
+                        setLevel(l);
+                        if (l && !years) setYears(LEVELS.find((x) => x.key === l)!.years);
+                      }}
+                    >
+                      <option value="">Choose</option>
+                      {LEVELS.map((l) => (
+                        <option key={l.key} value={l.key}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="sc-field is-years">
+                    <span>Years</span>
+                    <select className="input" value={years} onChange={(e) => setYears(e.target.value ? Number(e.target.value) : '')}>
+                      <option value="">Choose</option>
+                      {YEARS.map((y) => (
+                        <option key={y} value={y}>
+                          {y} {y === 1 ? 'year' : 'years'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              <button type="submit" className="btn btn-primary sc-submit" disabled={busy === 'add' || text.trim().length < 2}>
+                {busy === 'add' ? 'Adding…' : 'Add'}
+              </button>
+            </div>
+            <div className="sc-under">
+              <span className={known ? 'f-ok' : 'f-hint'}>
+                {known
+                  ? picked.includes(known.id)
+                    ? `${known.name} is already added.`
+                    : `${known.name} is on the list already; Add picks it.`
+                  : 'A new course is added to the shared list with its level and length, so it is spelt the same everywhere.'}
+              </span>
+            </div>
+          </form>
           )}
-          <button type="submit" className="btn btn-primary" disabled={busy === 'add' || text.trim().length < 2}>
-            Add
-          </button>
-        </form>
-        <div className="sc-under">
-          <span className="f-hint">
-            Pick from the suggestions, or type a new course with its level and length. Students see only the courses of
-            the level they pick.
-          </span>
-        </div>
+        </section>
 
-        {picked.length === 0 ? (
-          <p className="sc-empty">No courses yet. Add the first one above.</p>
-        ) : (
-          <ul className="sc-rows sc-course-rows">
-            {picked.map((id) => {
-              const c = byId.get(id);
-              return (
-                <li key={id} className={c?.level ? '' : 'is-missing'}>
-                  <span className="sc-name">{c?.name ?? 'Course'}</span>
-                  <select
-                    className="sc-mini"
-                    value={c?.level ?? ''}
-                    disabled={busy === id}
-                    onChange={(e) => {
-                      const l = (e.target.value || null) as StudyLevel | null;
-                      shape(id, { level: l, ...(l && !c?.years ? { years: LEVELS.find((x) => x.key === l)!.years } : {}) });
-                    }}
-                    aria-label={`Level of ${c?.name ?? 'course'}`}
-                  >
-                    <option value="">Choose level</option>
-                    {LEVELS.map((l) => (
-                      <option key={l.key} value={l.key}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="sc-mini is-years"
-                    value={c?.years ?? ''}
-                    disabled={busy === id}
-                    onChange={(e) => shape(id, { years: e.target.value ? Number(e.target.value) : null })}
-                    aria-label={`Years of ${c?.name ?? 'course'}`}
-                  >
-                    <option value="">Years</option>
-                    {YEARS.map((y) => (
-                      <option key={y} value={y}>
-                        {y} {y === 1 ? 'year' : 'years'}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="sc-x"
-                    onClick={() => setPicked((p) => p.filter((x) => x !== id))}
-                    aria-label={`Remove ${c?.name ?? 'course'}`}
-                    title="Remove"
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+        <section className="sc-card sc-list">
+          <div className="sc-list-head">
+            <h2 className="sc-h">{picked.length === 0 ? 'Courses' : `${picked.length} course${picked.length === 1 ? '' : 's'}`}</h2>
+            {unsaved && picked.length > 0 && <span className="sc-unsaved">Not saved yet · Save &amp; continue below</span>}
+          </div>
 
-      <form onSubmit={save} noValidate>
+          {picked.length === 0 ? (
+            <div className="sc-empty">
+              <strong>No courses yet</strong>
+              <span>Type a course above and press Add.</span>
+            </div>
+          ) : (
+            chosen.map((g) => (
+              <div key={g.key || 'none'} className="sc-group">
+                <p className={`sc-group-head ${g.key ? '' : 'is-warn'}`}>
+                  {g.label} <span>{g.rows.length}</span>
+                </p>
+                <ul className="sc-tiles">
+                  {g.rows.map((c) => (
+                    <li key={c.id} className={`sc-tile sc-course ${c.level ? '' : 'is-missing'}`}>
+                      <span className="sc-tile-body">
+                        <span className="sc-tile-name">{c.name}</span>
+                        <span className="sc-course-shape">
+                          <select
+                            className="sc-mini"
+                            value={c.level ?? ''}
+                            disabled={busy === c.id}
+                            onChange={(e) => {
+                              const l = (e.target.value || null) as StudyLevel | null;
+                              void shape(c.id, { level: l, ...(l && !c.years ? { years: LEVELS.find((x) => x.key === l)!.years } : {}) });
+                            }}
+                            aria-label={`Level of ${c.name}`}
+                          >
+                            <option value="">Choose level</option>
+                            {LEVELS.map((l) => (
+                              <option key={l.key} value={l.key}>
+                                {l.label}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            className="sc-mini is-years"
+                            value={c.years ?? ''}
+                            disabled={busy === c.id}
+                            onChange={(e) => void shape(c.id, { years: e.target.value ? Number(e.target.value) : null })}
+                            aria-label={`Years of ${c.name}`}
+                          >
+                            <option value="">Years</option>
+                            {YEARS.map((y) => (
+                              <option key={y} value={y}>
+                                {y} {y === 1 ? 'year' : 'years'}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      </span>
+                      <span className="sc-tile-tools">
+                        <button
+                          type="button"
+                          className="sc-x"
+                          onClick={() => setPicked((p) => p.filter((x) => x !== c.id))}
+                          aria-label={`Remove ${c.name}`}
+                          title="Remove"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
+        </section>
+      </div>
+
+      <form className="sc-foot-form" onSubmit={save} noValidate>
         <StepFooter
           busy={busy === 'save'}
           error={error}
@@ -250,5 +322,218 @@ export default function SimpleCoursesStep({ state, catalogue, onSaved, goto, upd
         />
       </form>
     </>
+  );
+}
+
+const LEVEL_LABEL: Record<StudyLevel, string> = { DIPLOMA: 'Diploma', UG: 'Undergraduate', PG: 'Postgraduate', PHD: 'PhD' };
+
+/**
+ * The university's courses from Excel, the same size as the one-row form:
+ * download the template, drop it back, see each row checked, then add. The
+ * courses join the list below; the step's Save keeps them.
+ */
+function CourseExcel({ onDone }: { onDone: (courses: Catalogue['courses']) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState<'template' | 'read' | 'add' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<BulkProgrammesResult | null>(null);
+  const [done, setDone] = useState<{ added: number; skipped: string[] } | null>(null);
+
+  const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
+
+  async function template() {
+    setBusy('template');
+    setError(null);
+    try {
+      await platformApi.bulkTemplate('programmes');
+    } catch (err) {
+      setError(message(err, 'Could not download the template.'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function read(f: File) {
+    setFile(f);
+    setDone(null);
+    setPreview(null);
+    setBusy('read');
+    setError(null);
+    try {
+      setPreview(await platformApi.bulkProgrammes(f, true));
+    } catch (err) {
+      setFile(null);
+      setError(message(err, 'Could not read that file.'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function commit() {
+    if (!file || !preview) return;
+    setBusy('add');
+    setError(null);
+    try {
+      const res = await platformApi.bulkProgrammes(file, false);
+      onDone(res.courses ?? []);
+      setDone({
+        added: res.courses?.length ?? 0,
+        skipped: res.rows.flatMap((r) => (r.status === 'invalid' ? [`row ${r.row} (${r.problems.join(' ')})`] : [])),
+      });
+      setPreview(null);
+      setFile(null);
+    } catch (err) {
+      setError(message(err, 'Could not add those courses.'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const s = preview?.summary;
+  const ready = s ? s.existing + s.new : 0;
+
+  return (
+    <div className="sc-xl">
+      {!preview && (
+        <div className="sc-xl-row">
+          <div className="sc-xl-step">
+            <span className="sc-xl-num">1</span>
+            <span>
+              <strong>Get the template</strong>
+              <small>One course per row</small>
+            </span>
+            <button type="button" className="sc-xl-btn" onClick={() => void template()} disabled={busy !== null}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {busy === 'template' ? 'Preparing…' : 'Download template'}
+            </button>
+          </div>
+          <div
+            className={`sc-xl-drop ${over ? 'is-over' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Choose the filled-in template"
+            onClick={() => input.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                input.current?.click();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) void read(f);
+            }}
+          >
+            <span className="sc-xl-num">2</span>
+            <svg className="sc-xl-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 16V5m0 0-4 4m4-4 4 4M5 16v3h14v-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>
+              <strong>{busy === 'read' ? 'Reading the file…' : 'Upload the filled template'}</strong>
+              <small>Drop the .xlsx here, or click to choose. You check every row before anything is added.</small>
+            </span>
+            <input
+              ref={input}
+              type="file"
+              hidden
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void read(f);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {preview && s && (
+        <div className="sc-xl-preview">
+          <p className="sc-xl-counts">
+            <strong>{file?.name}</strong>
+            {s.existing > 0 && <span className="pill pill-pass">{s.existing} on the platform</span>}
+            {s.new > 0 && <span className="pill pill-idle">{s.new} new</span>}
+            {s.invalid > 0 && <span className="pill pill-stop">{s.invalid} with a problem</span>}
+          </p>
+          <div className="sc-xl-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Course</th>
+                  <th>Check</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.rows.map((r) => (
+                  <tr key={r.row} className={r.status === 'invalid' ? 'is-bad' : ''}>
+                    <td>{r.row}</td>
+                    <td>{r.course || <span className="muted">(no name)</span>}</td>
+                    <td>
+                      {r.status === 'invalid' ? (
+                        r.problems.join(' ')
+                      ) : (
+                        <span className="sc-ok-text">
+                          ✓ {r.status === 'new' ? 'New course' : 'On the platform'}
+                          {r.level ? ` · ${LEVEL_LABEL[r.level]}` : ' · level to choose'}
+                          {r.years ? ` · ${r.years} years` : ''}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="sc-xl-foot">
+            <span className="f-hint">
+              {s.invalid > 0 ? 'Rows with a problem are skipped. Fix them and upload just those rows again.' : 'The courses join the list below.'}
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setFile(null);
+                setPreview(null);
+                setError(null);
+              }}
+              disabled={busy !== null}
+            >
+              Choose another file
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void commit()} disabled={busy !== null || ready === 0}>
+              {busy === 'add' ? 'Adding…' : ready === 0 ? 'No rows ready' : `Add ${ready} course${ready === 1 ? '' : 's'}`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {done && (
+        <div className="sc-xl-done">
+          <span className="f-ok">
+            ✓ {done.added} course{done.added === 1 ? '' : 's'} added to the list below. Save &amp; continue keeps them.
+          </span>
+          {done.skipped.length > 0 && (
+            <span className="f-error">
+              Skipped {done.skipped.length}: {done.skipped.slice(0, 4).join('; ')}
+              {done.skipped.length > 4 && ` and ${done.skipped.length - 4} more`}.
+            </span>
+          )}
+        </div>
+      )}
+
+      {error && <p className="f-error sc-xl-error">{error}</p>}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { COMPANY_SIZES } from '../../components/CompanyFields';
 import { ID_FIELDS, type IdLevel, type PublicRegistrationRules } from '../../api/registration';
 import type { FormField } from '../../lib/signupForm';
 import { Field, PasswordInput } from './parts';
+import CityInput from './CityInput';
 
 export const OTHER = '__other__';
 const ORDER: Record<IdLevel, number> = { required: 0, oneOf: 1, optional: 2, hidden: 3 };
@@ -96,6 +97,12 @@ export function SignupField({
                 </option>
               ))}
             </select>
+          </Field>
+        );
+      case 'city':
+        return (
+          <Field {...common}>
+            <CityInput id={id} value={v('city')} disabled={preview} placeholder={f.placeholder || undefined} onChange={(x) => set('city', x)} />
           </Field>
         );
       case 'foundedYear':

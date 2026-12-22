@@ -14,6 +14,9 @@ import SimpleCoursesStep from './steps/SimpleCoursesStep';
 import SimpleCollegesStep from './steps/SimpleCollegesStep';
 import FeaturesPending from './steps/FeaturesPending';
 import InterestsStep from './steps/InterestsStep';
+import HelpStep from './steps/HelpStep';
+import PeopleStep from './steps/PeopleStep';
+import ReviewStep from './steps/ReviewStep';
 import './Platform.css';
 import '../../components/MapData.css';
 
@@ -62,33 +65,115 @@ export const STEPS: StepMeta[] = [
     title: 'Colleges',
     lede: 'Every college under the university.',
     todo: [
-      'Type the college’s name - a short code is suggested from it - and its city, then Add.',
-      'Many colleges? Use “Paste many”: one per line, name, code, city.',
+      'A few colleges: type each one’s name - a short code is suggested - and its city, then Add.',
+      'Many colleges: choose Upload Excel, download the template, fill one row per college and upload it. You see every row checked before anything is saved.',
+      'Fix a typo with ✎ on its row; a college with no students can be removed with ×.',
     ],
+    note: 'An officer email in the Excel sends that person an invitation as the college is added. Leave it blank until you are ready to invite them.',
   },
   {
     key: 'academics',
     title: 'Courses',
     lede: 'The courses the university runs.',
-    todo: ['Type a course and pick it from the list, or type a new one and press Add.', 'Save when the list is complete.'],
+    todo: [
+      'Type each course the university runs and press Add. Courses already on the platform are suggested as you type, so they are spelt the same everywhere.',
+      'A course that is new to the platform needs its level and length.',
+      'Check every course has a level and years, then Save & continue. Nothing is saved until then.',
+    ],
     note: 'Students choose their course from this list when they sign up.',
   },
   {
     key: 'interests',
     title: 'Skills & interests',
     lede: 'The fields of work students say they want to try.',
-    todo: ['Type a field, for example Marketing or Data, and press Add.', 'Remove any that do not fit with ×.'],
+    todo: [
+      'A few: type a field, for example Marketing or Data Analytics, and press Add.',
+      'Many: choose Upload Excel, download the template, fill one per row and upload it. You check every row first.',
+      'Rename with ✎ or remove with × on a card. One already picked by students is hidden, not deleted.',
+    ],
     note: 'One list for every university. Students pick up to three at sign-up.',
   },
   {
     key: 'features',
     title: 'Features',
     lede: 'What the university switches on, one tab per group of people.',
-    todo: ['Students: choose whether a new student gets a welcome email.', 'More tabs arrive as the rest is decided.'],
+    todo: [
+      'Students: who can sign up, the welcome email, one offer per student and when the academic year starts.',
+      'Companies: whether the university approves each company, and how fast a company must answer.',
+      'Grievances: how many days each level has to reply and resolve.',
+      'Modules: start from a plan, then switch single parts on or off. Nothing is saved until Save & continue.',
+    ],
+  },
+  {
+    key: 'help',
+    title: 'Help desk',
+    lede: 'Who students and colleges contact, and the answers they see first.',
+    todo: [
+      'Fill in the help email, phone or WhatsApp the university answers. Leave a box empty if it does not have one.',
+      'Below, keep, reword or hide the standard questions, and add your own. The preview on the right is what a student sees.',
+      'Save & continue saves both.',
+    ],
+    note: 'With no contacts filled in, students see Apli.ai’s own help desk.',
+  },
+  {
+    key: 'people',
+    title: 'University admins',
+    lede: 'The people who run the university’s portal.',
+    todo: [
+      'Invite at least one admin: name, email and role, then Invite.',
+      'They get an email with a link to set their own password. Untick "Email the invitation" to copy the link and send it yourself.',
+      'Cancel an invitation with × before it is accepted.',
+    ],
+    note: 'Inviting sends a real email when "Email the invitation" is ticked.',
+  },
+  {
+    key: 'review',
+    title: 'Review & launch',
+    lede: 'Check everything, then open the portal.',
+    todo: ['Fix anything marked !.', 'Press Launch. Until then the university stays a draft that only the Apli.ai team can see.'],
+    note: 'After launch you can still edit every step, or suspend the university.',
   },
 ];
 
 /** Where the "what to do here" preference is kept. */
+/**
+ * The step's figures, beside its title: what is in it so far, so the space
+ * right of the heading says something rather than nothing.
+ */
+function glanceFor(step: StepKey, state: OnboardingState | null): { n: number; label: string; tone?: 'warn' }[] | null {
+  if (!state) return null;
+  // Nothing added yet: no figures. A row of zeros says nothing the empty list does not.
+  if (step === 'colleges') {
+    const c = state.colleges;
+    if (c.length === 0) return null;
+    const cities = new Set(c.map((x) => x.city.trim().toLowerCase())).size;
+    const noOfficer = c.filter((x) => !x.officer).length;
+    return [
+      { n: c.length, label: c.length === 1 ? 'college' : 'colleges' },
+      ...(cities > 1 ? [{ n: cities, label: 'cities' }] : []),
+      // The one that asks for something: colleges nobody can sign in to yet.
+      ...(noOfficer > 0 ? [{ n: noOfficer, label: 'need an officer', tone: 'warn' as const }] : []),
+    ];
+  }
+  if (step === 'academics') {
+    if (state.programs.length === 0) return null;
+    return [
+      { n: state.programs.length, label: state.programs.length === 1 ? 'course' : 'courses' },
+      { n: state.programs.reduce((a, p) => a + p.specialisationIds.length, 0), label: 'branches' },
+    ];
+  }
+  if (step === 'people') {
+    const live = state.admins.filter((a) => a.kind === 'member' || !a.expired);
+    if (live.length === 0) return null;
+    const waiting = live.filter((a) => a.kind === 'invite').length;
+    return [
+      { n: live.length, label: live.length === 1 ? 'admin' : 'admins' },
+      ...(waiting > 0 ? [{ n: waiting, label: 'not joined yet', tone: 'warn' as const }] : []),
+    ];
+  }
+  return null;
+}
+
 const GUIDE_KEY = 'apli.onboarding.guide';
 
 /**
@@ -137,7 +222,7 @@ export default function Onboarding() {
         // No step in the URL: resume at the first one not yet done.
         if (!stepParam) {
           const finished = new Set([...s.tenant.completedSteps, ...s.checklist.filter((c) => c.done).map((c) => c.step)]);
-          const next = STEPS.find((m) => !finished.has(m.key))?.key ?? 'features';
+          const next = STEPS.find((m) => !finished.has(m.key))?.key ?? 'review';
           navigate(`/platform/tenants/${id}/${next}`, { replace: true });
         }
       })
@@ -174,14 +259,14 @@ export default function Onboarding() {
 
   /*
    * Whether the instructions are open, remembered across steps and visits.
-   * Open the first time somebody ever sees this, because that is who needs
-   * them; closed thereafter if they closed it.
+   * Shut unless somebody opened them last time: the "How to" button is
+   * always beside Exit, and open they push the step down the page.
    */
   const [guide, setGuide] = useState(() => {
     try {
-      return window.localStorage.getItem(GUIDE_KEY) !== 'shut';
+      return window.localStorage.getItem(GUIDE_KEY) === 'open';
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -194,6 +279,7 @@ export default function Onboarding() {
   }, [guide]);
 
   const meta = STEPS.find((s) => s.key === step)!;
+  const glance = glanceFor(step, state);
   const index = STEPS.indexOf(meta);
   // What the server recorded, plus what the checklist can see is done - a
   // college added on its own does not mark its step.
@@ -283,52 +369,59 @@ export default function Onboarding() {
       </aside>
 
       <main className="ob-main">
+        {/*
+          One row: where you are, the step, its figures and the tools. The
+          instructions sit behind "How to" - read once, then in the way - and
+          open as a panel under the row.
+        */}
         <header className="ob-head">
-          <div className="ob-head-top">
-            <p className="eyebrow">
-              Step {index + 1} of {STEPS.length}
-              {state && <span className="ob-head-tenant"> · {state.tenant.shortName || state.tenant.name}</span>}
-            </p>
+          <div className="ob-bar">
+            <div className="ob-bar-title">
+              <h1>{meta.title}</h1>
+              <p className="ob-bar-sub">
+                Step {index + 1} of {STEPS.length}
+                {state && ` · ${state.tenant.shortName || state.tenant.name}`} · {meta.lede}
+              </p>
+            </div>
+            {glance && (
+              <ul className="ob-glance" aria-label="This step so far">
+                {glance.map((g) => (
+                  <li key={g.label} className={g.tone === 'warn' ? 'is-warn' : ''}>
+                    <b>{g.n}</b> {g.label}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="ob-head-tools">
               <SavedAgo at={savedAt} />
+              <button
+                type="button"
+                className={`btn btn-ghost ob-help ${guide ? 'is-on' : ''}`}
+                onClick={() => setGuide((v) => !v)}
+                aria-expanded={guide}
+                aria-controls="ob-guide"
+              >
+                <span aria-hidden="true">?</span> How to
+              </button>
               <Link to="/platform" className="btn btn-ghost">
                 Exit
               </Link>
             </div>
           </div>
-          <h1>{meta.title}</h1>
-          <p className="ob-lede">{meta.lede}</p>
 
-          {/*
-            What to actually do, in order.
-
-            Onboarding happens a handful of times a year, by somebody who
-            has not done it recently, reading an institution's answers off
-            an email. "What is this step for" is not the question they have
-            - "so what do I type" is. Shown by default for that reason, and
-            foldable because the third time through it is in the way.
-          */}
-          <div className={`ob-guide ${guide ? '' : 'is-shut'}`}>
-            <button
-              type="button"
-              className="ob-guide-tag"
-              onClick={() => setGuide((v) => !v)}
-              aria-expanded={guide}
-            >
-              What to do here
-            </button>
-
-            {guide && (
-              <>
-                <ol>
-                  {meta.todo.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ol>
-                {meta.note && <p className="ob-guide-note">{meta.note}</p>}
-              </>
-            )}
-          </div>
+          {guide && (
+            <div className="ob-guide" id="ob-guide">
+              <ol>
+                {meta.todo.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+              {meta.note && <p className="ob-guide-note">{meta.note}</p>}
+              <button type="button" className="ob-guide-close" onClick={() => setGuide(false)} aria-label="Close the instructions">
+                ×
+              </button>
+            </div>
+          )}
         </header>
 
         {!stepProps ? (
@@ -342,6 +435,9 @@ export default function Onboarding() {
             {step === 'colleges' && <SimpleCollegesStep {...stepProps} />}
             {step === 'interests' && <InterestsStep {...stepProps} />}
             {step === 'features' && <FeaturesPending {...stepProps} />}
+            {step === 'help' && <HelpStep {...stepProps} />}
+            {step === 'people' && <PeopleStep {...stepProps} />}
+            {step === 'review' && <ReviewStep {...stepProps} />}
           </div>
         )}
       </main>
